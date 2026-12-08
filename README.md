@@ -18,6 +18,8 @@ Das ausführliche Konzept steht in [docs/KONZEPT.md](docs/KONZEPT.md).
 
 ## Spielen
 
+**Direkt im Browser:** <https://cba-technology.github.io/tenfingerhero/>
+
 Das Spiel ist eine statische Webseite. Lokal starten:
 
 ```sh
