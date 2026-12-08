@@ -1,6 +1,11 @@
-// The in-between world: a flight through the night. Sparks come towards Tika, each with a
-// character – typing it catches the spark. The logic lives in src/engine/flight.js; this file
-// draws the world (a simple perspective on a 2D canvas) and handles the keys.
+// The in-between worlds: a flight through the night, drawn with a simple perspective on a canvas.
+//
+//   Funkenflug   sparks come towards Tika, each with a character – typing it catches the spark
+//   Laternenweg  the path is dark; typing the character on a lantern lights it, and Tika flies
+//                on as far as the path is lit
+//
+// The rules live in src/engine/flight.js, the landscapes in src/ui/scenes.js. This file draws
+// the path and everything on it, and handles the keys.
 
 import { h } from '../dom.js';
 import { tika } from '../figures.js';
@@ -8,29 +13,27 @@ import { createKeyboard } from '../keyboard.js';
 import { showDialog, cast, personalize } from '../dialog.js';
 import { sfx } from '../sound.js';
 import { gatePanel, keyboardCheck, onward, resultPanel, worstKey } from '../panels.js';
-import { FLIGHT_INTRO, HELP, knownKeys } from '../../content/de/curriculum.js';
+import { sceneFor } from '../scenes.js';
+import { FLIGHT_INTRO, HELP, LANTERN_INTRO, knownKeys } from '../../content/de/curriculum.js';
 import { hintFor, howTo, keyInfo } from '../../content/de/layout.js';
-import { FLIGHT, Flight, flightStars, planFlight } from '../../engine/flight.js';
+import { FLIGHT, Flight, Trail, flightStars, planFlight, planTrail } from '../../engine/flight.js';
 import { recordResult } from '../../engine/progress.js';
 
-const ROAD = 1.3; // half width of the path, in the same units as a spark's `x` (-1 … 1)
+const ROAD = 1.3; // half width of the path, in the same units as an item's `x` (-1 … 1)
 const CAMERA = 7; // smaller: stronger perspective
-
-// Fixed "random" numbers for the sky, so it looks the same on every frame.
-const STARS = Array.from({ length: 70 }, (_, i) => ({
-  a: (i * 0.6180339887) % 1,
-  y: (i * 0.7548776662) % 1,
-  r: 0.6 + ((i * 0.3819660113) % 1) * 1.3,
-}));
+const VIEW = FLIGHT.view;
 
 export function flightScreen(root, ctx, mission) {
   const { state } = ctx;
   const world = mission.world;
   const known = knownKeys(mission.id);
   const help = mission.hilfe;
+  const lanterns = mission.spiel === 'laternen';
+  const scene = sceneFor(world);
+  const newGame = () => (lanterns ? new Trail(planTrail(mission, known)) : new Flight(planFlight(mission, known)));
 
   let phase = 'story'; // story -> gate -> play -> result
-  let flight = new Flight(planFlight(mission, known));
+  let game = newGame();
   let rescue = null; // the item for which Tika shows the key although the help level would not
   let shownFor; // the item the keyboard help was last drawn for
   let resultAction = null;
@@ -42,7 +45,7 @@ export function flightScreen(root, ctx, mission) {
   // What the camera sees
   let bend = 0; // how strongly the path curves right now
   let turn = { dir: 0, until: 0 }; // after a signpost
-  let heading = 0; // total turning so far, moves the sky sideways
+  let heading = 0; // total turning so far, moves the horizon sideways
   let tikaX = 0;
   let particles = [];
   let catches = []; // sparks on their way into Tika's lantern
@@ -54,8 +57,9 @@ export function flightScreen(root, ctx, mission) {
   const tikaEl = h('div', { class: 'sky__tika', html: tika() });
   const say = h('p', { class: 'sky__say' }, mission.text);
   const count = h('div', { class: 'sky__count', role: 'img' });
+  const word = h('div', { class: 'sky__word', hidden: true, 'aria-hidden': 'true' });
   const panel = h('div', { class: 'sky__panel' });
-  const sky = h('section', { class: 'sky' }, canvas, tikaEl, say, count, panel);
+  const sky = h('section', { class: 'sky' }, canvas, tikaEl, say, count, word, panel);
   const warning = h('div', { class: 'warning', hidden: true });
   const kb = createKeyboard();
   const helpBadge = h('div', { class: `helpbadge helpbadge--${help}`, title: HELP[help].text },
@@ -73,7 +77,7 @@ export function flightScreen(root, ctx, mission) {
     h('header', { class: 'bar' },
       h('a', { class: 'btn btn--ghost', href: `#/karte/${world.id}` }, '← Karte'),
       h('div', { class: 'bar__title' },
-        h('small', null, `Welt ${mission.worldIndex + 1} · Funkenflug`),
+        h('small', null, `Welt ${mission.worldIndex + 1} · ${lanterns ? 'Laternenweg' : 'Funkenflug'}`),
         h('strong', null, mission.titel)),
       h('div', { class: 'meter', role: 'img', 'aria-label': 'Fortschritt' }, meter),
       soundButton),
@@ -90,22 +94,43 @@ export function flightScreen(root, ctx, mission) {
 
   // --- help: the on-screen keyboard -------------------------------------------------------------
   function updateAids() {
-    const item = phase === 'play' ? flight.inReichweite : null;
+    const item = phase === 'play' ? game.inReichweite : null;
     if (item !== shownFor && item?.kind === 'gabel') {
       say.textContent = `Ein Wegweiser! Tippe „${item.links}“ für links oder „${item.rechts}“ für rechts.`;
     }
     shownFor = item;
-    const spark = item && item.kind === 'funke' ? item : null;
-    const show = spark && (help === 1 || rescue === spark);
+    const one = item && item.kind !== 'gabel' ? item : null;
+    const show = one && (help === 1 || rescue === one);
     kb.setMode(help <= 2 ? 'full' : 'blank');
-    kb.light(phase === 'gate' ? ['KeyF', 'KeyJ'] : show ? howTo(spark.ch).codes : []);
+    kb.light(phase === 'gate' ? ['KeyF', 'KeyJ'] : show ? howTo(one.ch).codes : []);
+  }
+
+  /** Lantern path: the word that is being lit, so the child can read it as a whole. */
+  let wordShown = '';
+  function updateWord() {
+    const items = game.items;
+    const at = game.hell;
+    word.hidden = phase !== 'play' || at >= items.length;
+    if (word.hidden) return;
+    let a = at;
+    while (a > 0 && items[a - 1].ch !== ' ') a--;
+    let b = at;
+    while (b < items.length && items[b].ch !== ' ') b++;
+    const key = `${a}:${at}`;
+    if (key === wordShown) return;
+    wordShown = key;
+    word.replaceChildren(...items.slice(a, Math.min(items.length, b + 1)).map((item, i) =>
+      h('span', { class: `ch${a + i < at ? ' ch--done' : a + i === at ? ' ch--cur' : ''}` }, item.ch === ' ' ? '␣' : item.ch)));
   }
 
   function updateHud() {
-    count.textContent = `✦ ${flight.gefangen}`;
-    count.setAttribute('aria-label', `${flight.gefangen} Funken gefangen`);
-    meter.style.width = `${Math.round(flight.fortschritt * 100)}%`;
-    tikaEl.style.setProperty('--light', String(Math.min(1, flight.gefangen / Math.max(1, flight.funken))));
+    if (lanterns) updateWord();
+    const n = lanterns ? game.hell : game.gefangen;
+    const all = lanterns ? game.items.length : game.funken;
+    count.textContent = `${lanterns ? '☼' : '✦'} ${n}`;
+    count.setAttribute('aria-label', lanterns ? `${n} Laternen leuchten` : `${n} Funken gefangen`);
+    meter.style.width = `${Math.round(game.fortschritt * 100)}%`;
+    tikaEl.style.setProperty('--light', String(Math.min(1, n / Math.max(1, all))));
   }
 
   // --- the picture ------------------------------------------------------------------------------
@@ -126,103 +151,43 @@ export function flightScreen(root, ctx, mission) {
   const scale = (z) => CAMERA / (CAMERA + Math.max(z, -CAMERA * 0.7));
   const sx = (x, z) => W / 2 + (x + bend * z * z * 0.0011 - tikaX * 0.25) * scale(z) * W * 0.29;
   const sy = (z, lift = 0) => horizon() + (H - horizon()) * (0.96 - lift * 0.42) * scale(z);
-  const wrap01 = (v) => ((v % 1) + 1) % 1;
 
-  function drawSky(t) {
-    const hz = horizon();
-    const sky1 = g.createLinearGradient(0, 0, 0, hz);
-    sky1.addColorStop(0, '#0f0b2e');
-    sky1.addColorStop(1, '#2b2168');
-    g.fillStyle = sky1;
-    g.fillRect(0, 0, W, hz + 1);
-
-    for (const [i, s] of STARS.entries()) {
-      const x = wrap01(s.a - heading * 0.06) * W;
-      g.globalAlpha = 0.45 + 0.4 * Math.sin(t * 1.7 + i);
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(x, s.y * hz * 0.92, s.r, 0, 7);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // Light of the world on the horizon – that is where the flight is heading.
-    const gx = W / 2 + bend * W * 0.12;
-    const light = g.createRadialGradient(gx, hz, 0, gx, hz, W * 0.5);
-    light.addColorStop(0, world.farbe + 'aa');
-    light.addColorStop(1, world.farbe + '00');
-    g.fillStyle = light;
-    g.fillRect(0, 0, W, hz + 1);
-
-    // Two rows of hills that drift sideways when the path turns.
-    for (const [k, color] of [[0.35, '#231a5c'], [0.7, '#1a1347']]) {
-      g.fillStyle = color;
-      g.beginPath();
-      g.moveTo(0, hz + 1);
-      for (let x = 0; x <= W; x += 12) {
-        const u = x / W + heading * (0.1 + k * 0.12) + k * 3;
-        const hill = Math.sin(u * 6.3) * 0.5 + Math.sin(u * 14.9 + 1) * 0.3 + Math.sin(u * 31 + 2) * 0.12;
-        g.lineTo(x, hz - (0.08 + 0.07 * (1 - k)) * H - hill * H * 0.045);
-      }
-      g.lineTo(W, hz + 1);
-      g.fill();
-    }
-  }
-
-  function drawGround() {
-    const hz = horizon();
-    const ground = g.createLinearGradient(0, hz, 0, H);
-    ground.addColorStop(0, '#120e33');
-    ground.addColorStop(1, '#1d1650');
-    g.fillStyle = ground;
-    g.fillRect(0, hz, W, H - hz);
-
+  function drawRoad(env) {
     // The path: bands fixed to the ground, so they rush towards the camera.
-    const band = 4;
-    const first = Math.floor(flight.pos / band);
-    for (let k = first + Math.ceil(FLIGHT.view / band) + 2; k >= first - 1; k--) {
-      const zA = Math.max(k * band - flight.pos, -CAMERA * 0.6);
-      const zB = (k + 1) * band - flight.pos;
+    const size = 4;
+    const first = Math.floor(game.pos / size);
+    const lit = lanterns ? game.licht : Infinity;
+    for (let k = first + Math.ceil(VIEW / size) + 2; k >= first - 1; k--) {
+      const zA = Math.max(k * size - game.pos, -CAMERA * 0.6);
+      const zB = (k + 1) * size - game.pos;
       if (zB <= zA) continue;
-      g.fillStyle = k % 2 ? '#3a2f86' : '#33297a';
+      g.fillStyle = scene.road[k % 2 ? 0 : 1];
       g.beginPath();
       g.moveTo(sx(-ROAD, zA), sy(zA));
       g.lineTo(sx(ROAD, zA), sy(zA));
       g.lineTo(sx(ROAD, zB), sy(zB));
       g.lineTo(sx(-ROAD, zB), sy(zB));
       g.fill();
+      if (k * size >= lit) {
+        g.fillStyle = '#07051acc'; // not lit yet
+        g.fill();
+      }
     }
 
-    // Little lanterns along both edges.
-    const step = 6.5;
-    const start = Math.floor(flight.pos / step);
-    for (let k = start + Math.ceil(FLIGHT.view / step); k >= start; k--) {
-      const z = k * step - flight.pos;
+    // The things of the landscape along both edges.
+    const start = Math.floor(game.pos / scene.step);
+    for (let k = start + Math.ceil(VIEW / scene.step); k >= start; k--) {
+      const z = k * scene.step - game.pos;
       if (z < -2) continue;
       for (const side of [-1, 1]) {
-        const x = sx(side * (ROAD + 0.22), z);
-        const top = sy(z, 0.34);
-        const r = Math.max(1.2, 0.03 * H * scale(z));
-        g.strokeStyle = '#0c0926';
-        g.lineWidth = Math.max(1, r * 0.5);
-        g.beginPath();
-        g.moveTo(x, sy(z));
-        g.lineTo(x, top);
-        g.stroke();
-        g.fillStyle = world.farbe;
-        g.shadowColor = world.farbe;
-        g.shadowBlur = r * 3;
-        g.beginPath();
-        g.arc(x, top, r, 0, 7);
-        g.fill();
-        g.shadowBlur = 0;
+        scene.prop(env, sx(side * (ROAD + scene.offset), z), sy(z), H * scale(z), side, k * 2 + (side > 0 ? 1 : 0));
       }
     }
   }
 
   function drawRing(t) {
-    const target = flight.inReichweite;
-    const inside = phase === 'play' && target && target.kind === 'funke' && flight.distance(target) <= FLIGHT.ring;
+    const target = game.inReichweite;
+    const inside = phase === 'play' && target && target.kind === 'funke' && game.distance(target) <= FLIGHT.ring;
     const x = sx(tikaX, FLIGHT.ring);
     const y = sy(FLIGHT.ring, 1);
     const r = 0.3 * H * scale(FLIGHT.ring) * (inside ? 1.06 + 0.04 * Math.sin(t * 14) : 1);
@@ -246,16 +211,42 @@ export function flightScreen(root, ctx, mission) {
     g.fillText(text, x, y + size * 0.06);
   }
 
-  /** The spark to catch next is a big badge that is easy to read; all others are small lights. */
-  const sparkRadius = (item, z, target) =>
+  /** A character on a spark or lantern of radius r. */
+  function drawChar(ch, x, y, r, mark, ink) {
+    if (ch === ' ') drawLabel('␣', x, y - r * 0.15, r * 1.5, ink);
+    else if (/[,.]/.test(ch)) drawLabel(ch, x, y - r * 0.45, r * 2, ink);
+    else drawLabel(ch, x, y, r * (/[-!?]/.test(ch) ? 1.5 : 1.25), ink);
+    if (ch !== ch.toLowerCase()) {
+      // a capital: remind the child of the Shift key
+      g.fillStyle = mark;
+      g.beginPath();
+      g.arc(x + r * 0.95, y - r * 0.95, r * 0.42, 0, 7);
+      g.fill();
+      drawLabel('⇧', x + r * 0.95, y - r * 0.95, r * 0.6);
+    }
+  }
+
+  /** The item to type next is a big badge that is easy to read; all others are small lights. */
+  const itemRadius = (item, z, target) =>
     item === target ? H * (0.085 + 0.075 * scale(z)) : Math.max(2.5, 0.115 * H * scale(z));
 
+  function dashedRing(x, y, r, t) {
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2;
+    g.setLineDash([6, 6]);
+    g.lineDashOffset = -t * 30;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.stroke();
+    g.setLineDash([]);
+  }
+
   function drawSpark(item, t, target) {
-    const z = flight.distance(item);
+    const z = game.distance(item);
     const near = z <= FLIGHT.reach;
     const x = sx(item.x, z);
     const y = sy(z, 1) + Math.sin(t * 3 + item.at) * 4 * scale(z);
-    const r = sparkRadius(item, z, target);
+    const r = itemRadius(item, z, target);
     const color = fingerColor(item.ch);
 
     // shadow on the path, so the eye can tell how far away the spark is
@@ -285,31 +276,68 @@ export function flightScreen(root, ctx, mission) {
     g.beginPath();
     g.arc(x, y, r, 0, 7);
     g.stroke();
-    if (item === target) {
-      g.strokeStyle = '#fff';
-      g.lineWidth = 2;
-      g.setLineDash([6, 6]);
-      g.lineDashOffset = -t * 30;
+    if (item === target) dashedRing(x, y, r * 1.35, t);
+    if (r >= 9) drawChar(item.ch, x, y, r, color);
+  }
+
+  function drawLantern(item, index, t, target) {
+    const z = game.distance(item);
+    const s = scale(z);
+    const x = sx(item.x * 0.9, z);
+    const foot = sy(z);
+    const y = sy(z, 1.05);
+    const r = itemRadius(item, z, target);
+    const color = fingerColor(item.ch);
+    const lit = item.status === 'hell';
+
+    // the post it hangs on
+    g.strokeStyle = '#0c0926';
+    g.lineWidth = Math.max(1.5, 0.014 * H * s);
+    g.beginPath();
+    g.moveTo(x, foot);
+    g.lineTo(x, y);
+    g.stroke();
+
+    if (lit) {
+      // A lit lantern fades as it passes the camera, so it never covers the next one.
+      g.globalAlpha = Math.max(0, Math.min(1, (z + 0.5) / 5));
+      // light on the path and around the lantern
+      g.fillStyle = color + '40';
       g.beginPath();
-      g.arc(x, y, r * 1.35, 0, 7);
-      g.stroke();
-      g.setLineDash([]);
-    }
-    if (r < 9) return;
-    if (/[,.]/.test(item.ch)) drawLabel(item.ch, x, y - r * 0.45, r * 2);
-    else drawLabel(item.ch, x, y, r * (/[-!?]/.test(item.ch) ? 1.5 : 1.25));
-    if (item.ch !== item.ch.toLowerCase()) {
-      // a capital: remind the child of the Shift key
-      g.fillStyle = color;
-      g.beginPath();
-      g.arc(x + r * 0.95, y - r * 0.95, r * 0.42, 0, 7);
+      g.ellipse(x, foot, 0.34 * H * s, 0.07 * H * s, 0, 0, 7);
       g.fill();
-      drawLabel('⇧', x + r * 0.95, y - r * 0.95, r * 0.6);
+      const halo = g.createRadialGradient(x, y, r * 0.2, x, y, r * 2.6);
+      halo.addColorStop(0, color + 'dd');
+      halo.addColorStop(1, color + '00');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(x, y, r * 2.6, 0, 7);
+      g.fill();
+      g.fillStyle = '#fffbe6';
+      g.beginPath();
+      g.arc(x, y, r * 0.8, 0, 7);
+      g.fill();
+      g.globalAlpha = 1;
+      return;
     }
+
+    const next = item === target;
+    g.fillStyle = next ? '#fffbe6' : '#2a2552';
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+    g.strokeStyle = color;
+    g.lineWidth = Math.max(1.5, r * 0.16);
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.stroke();
+    if (next) dashedRing(x, y, r * 1.35, t);
+    // The next few lanterns already show their character, so the child can read ahead.
+    if (r >= 7 && index < game.hell + 5) drawChar(item.ch, x, y, r, color, next ? '#2b1d4f' : '#e9e4ff');
   }
 
   function drawSignpost(item) {
-    const z = flight.distance(item);
+    const z = game.distance(item);
     const near = z <= FLIGHT.reach;
     const s = scale(z);
     const x = sx(0, z);
@@ -371,21 +399,27 @@ export function flightScreen(root, ctx, mission) {
 
   function draw(t, dt) {
     if (!W) resize();
+    const env = { g, W, H, hz: horizon(), t, heading, pos: game.pos, farbe: world.farbe, calm };
     g.clearRect(0, 0, W, H);
-    drawSky(t);
-    drawGround();
-    const target = phase === 'play' ? flight.inReichweite : null;
+    scene.backdrop(env);
+    drawRoad(env);
+
+    const target = phase === 'play' ? game.inReichweite : null;
     // far things first, so that near ones cover them
-    for (let i = flight.items.length - 1; i >= 0; i--) {
-      const item = flight.items[i];
-      const z = flight.distance(item);
-      if (z > FLIGHT.view || z < -CAMERA * 0.5) continue;
+    for (let i = game.items.length - 1; i >= 0; i--) {
+      const item = game.items[i];
+      const z = game.distance(item);
+      if (z > VIEW || z < -CAMERA * 0.5 || item === target) continue;
       if (item.kind === 'gabel') drawSignpost(item);
-      else if (item.status === 'offen' && item !== target) drawSpark(item, t, target);
+      else if (item.kind === 'laterne') drawLantern(item, i, t, target);
+      else if (item.status === 'offen') drawSpark(item, t, target);
     }
-    drawRing(t);
+    if (!lanterns) drawRing(t);
     if (target?.kind === 'funke') drawSpark(target, t, target);
+    else if (target?.kind === 'laterne') drawLantern(target, game.hell, t, target);
+    else if (target) drawSignpost(target);
     drawEffects(dt);
+    scene.overlay?.(env);
 
     const size = Math.min(H * 0.34, W * 0.16);
     const lean = Math.max(-14, Math.min(14, ((target?.x ?? 0) - tikaX) * 30));
@@ -395,24 +429,31 @@ export function flightScreen(root, ctx, mission) {
 
   // --- the flight --------------------------------------------------------------------------------
   function step(dt) {
-    for (const event of flight.advance(dt)) {
-      if (event.item.kind !== 'funke') continue;
-      if (rescue === event.item) rescue = null;
-      say.textContent = 'Der ist vorbeigeflogen. Macht nichts – wir fliegen ein bisschen langsamer.';
+    if (lanterns) {
+      const waited = game.wartet;
+      game.advance(dt);
+      if (game.wartet && !waited && !rescue) say.textContent = 'Hier ist es noch dunkel. Tippe den Buchstaben auf der nächsten Laterne – ich warte auf dich.';
+    } else {
+      for (const event of game.advance(dt)) {
+        if (event.item.kind !== 'funke') continue;
+        if (rescue === event.item) rescue = null;
+        say.textContent = 'Der ist vorbeigeflogen. Macht nichts – wir fliegen ein bisschen langsamer.';
+      }
     }
 
-    const target = flight.inReichweite;
-    const goal = target && target.kind === 'funke' ? target.x : 0;
+    const target = game.inReichweite;
+    // Tika flies towards a spark, but beside a lantern, so that she does not cover its character.
+    const goal = !target || target.kind === 'gabel' ? 0 : lanterns ? target.x * 0.9 - Math.sign(target.x || 1) * 0.42 : target.x;
     tikaX += (goal - tikaX) * Math.min(1, dt * 4);
 
-    const wander = Math.sin(flight.pos * 0.035) * 0.5;
-    const wanted = calm ? 0 : flight.pos < turn.until ? turn.dir * 2.2 : wander;
+    const wander = Math.sin(game.pos * 0.035) * 0.5;
+    const wanted = calm ? 0 : game.pos < turn.until ? turn.dir * 2.2 : wander;
     bend += (wanted - bend) * Math.min(1, dt * 1.4);
     heading += bend * dt * 0.5;
 
     if (target !== shownFor) updateAids();
     updateHud();
-    if (flight.done) finish();
+    if (game.done) finish();
   }
 
   function frame(now) {
@@ -440,9 +481,10 @@ export function flightScreen(root, ctx, mission) {
 
   // --- phases -------------------------------------------------------------------------------------
   async function runStory() {
-    if (!state.seen.flug) {
-      await showDialog(root, personalize(FLIGHT_INTRO, state.name), cast());
-      state.seen.flug = true;
+    const key = lanterns ? 'laternen' : 'flug';
+    if (!state.seen[key]) {
+      await showDialog(root, personalize(lanterns ? LANTERN_INTRO : FLIGHT_INTRO, state.name), cast());
+      state.seen[key] = true;
       ctx.save();
     }
     if (view.isConnected) openGate();
@@ -450,7 +492,7 @@ export function flightScreen(root, ctx, mission) {
 
   function openGate() {
     phase = 'gate';
-    flight = new Flight(planFlight(mission, known));
+    game = newGame();
     rescue = null;
     bend = heading = tikaX = 0;
     turn = { dir: 0, until: 0 };
@@ -473,36 +515,49 @@ export function flightScreen(root, ctx, mission) {
     panel.hidden = true;
     panel.replaceChildren();
     lastFrame = performance.now();
+    wordShown = '';
     updateAids();
+    updateHud();
   }
 
   function finish() {
     phase = 'result';
-    const quote = flight.quote;
+    const quote = game.quote;
     const earned = flightStars(quote);
-    recordResult(state, mission.id, { stars: earned, acc: quote, cpm: 0 }, flight.keyStats);
+    recordResult(state, mission.id, { stars: earned, acc: quote, cpm: 0 }, game.keyStats);
     ctx.save();
     kb.light([]);
     sfx.win();
 
-    const [headline, message] = earned === 3
-      ? ['Funkelnd!', 'Fast alle Funken gefangen. So hell habe ich noch nie geleuchtet!']
-      : earned === 2
-        ? ['Schön geflogen!', 'Das waren viele Funken. Bleib ganz ruhig, dann fängst du noch mehr.']
-        : ['Gelandet!', 'Ein paar Funken sind entwischt. Das macht nichts – beim nächsten Flug kennen deine Finger den Weg schon besser.'];
-    const worst = worstKey(flight.keyStats);
+    const texts = lanterns
+      ? [
+          ['Angekommen!', 'Der Weg ist hell. Tippe beim nächsten Mal noch ruhiger – dann geht jede Laterne beim ersten Versuch an.'],
+          ['Der Weg leuchtet!', 'Fast jede Laterne ging beim ersten Versuch an. Stark!'],
+          ['Alles leuchtet!', 'Der ganze Weg ist hell – und fast ohne einen einzigen Fehler!'],
+        ]
+      : [
+          ['Gelandet!', 'Ein paar Funken sind entwischt. Das macht nichts – beim nächsten Flug kennen deine Finger den Weg schon besser.'],
+          ['Schön geflogen!', 'Das waren viele Funken. Bleib ganz ruhig, dann fängst du noch mehr.'],
+          ['Funkelnd!', 'Fast alle Funken gefangen. So hell habe ich noch nie geleuchtet!'],
+        ];
+    const [headline, message] = texts[earned - 1];
+    const stats = lanterns
+      ? [[String(game.hell), 'Laternen angezündet'], [String(game.gleit), 'davon im Gleitflug']]
+      : [[`${game.gefangen} von ${game.funken}`, 'Funken gefangen'], [String(game.glanz), 'davon genau im Ring']];
+    const worst = worstKey(game.keyStats);
     const primary = onward(ctx, mission);
     resultAction = primary.run;
     resultReadyAt = performance.now() + 700;
 
     say.textContent = message;
+    word.hidden = true;
     aid.hidden = true;
     sky.classList.add('sky--result');
     panel.hidden = false;
     panel.replaceChildren(resultPanel({
       headline,
       earned,
-      stats: [[`${flight.gefangen} von ${flight.funken}`, 'Funken gefangen'], [String(flight.glanz), 'davon genau im Ring']],
+      stats,
       tip: worst ? `Merke dir: ${hintFor(worst)}` : null,
       primary,
       again: openGate,
@@ -533,24 +588,25 @@ export function flightScreen(root, ctx, mission) {
     }
 
     if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
-    e.preventDefault();
+    e.preventDefault(); // Space must not scroll the page
     if (e.repeat) return;
     checkKeyboard(e);
 
-    const result = flight.press(e.key);
+    const result = game.press(e.key);
     if (result.type === 'leer') return;
     kb.press(e.code, result.type !== 'falsch');
+    const item = result.item;
 
     if (result.type === 'falsch') {
       sfx.miss();
       sky.classList.remove('lane--shake');
       void sky.offsetWidth;
       sky.classList.add('lane--shake');
-      if (result.item.kind === 'gabel') {
-        say.textContent = `Am Wegweiser: Tippe „${result.item.links}“ für links oder „${result.item.rechts}“ für rechts.`;
+      if (item.kind === 'gabel') {
+        say.textContent = `Am Wegweiser: Tippe „${item.links}“ für links oder „${item.rechts}“ für rechts.`;
       } else {
-        rescue = result.item;
-        say.textContent = hintFor(result.item.ch);
+        rescue = item;
+        say.textContent = hintFor(item.ch);
       }
       updateAids();
       return;
@@ -558,28 +614,37 @@ export function flightScreen(root, ctx, mission) {
 
     if (result.type === 'abgebogen') {
       sfx.word();
-      turn = { dir: result.richtung, until: flight.pos + 30 };
+      turn = { dir: result.richtung, until: game.pos + 30 };
       say.textContent = result.richtung < 0 ? 'Nach links! Gute Wahl.' : 'Nach rechts! Gute Wahl.';
       updateAids();
       return;
     }
 
-    // a spark was caught
-    const item = result.item;
-    const z = flight.distance(item);
+    // a spark was caught or a lantern lit
+    const z = game.distance(item);
     const color = fingerColor(item.ch);
-    catches.push({ x: sx(item.x, z), y: sy(z, 1), r: sparkRadius(item, z, item), color, life: 1 });
     if (rescue === item) {
       rescue = null;
       say.textContent = 'Genau so!';
+    } else if (result.weiter) {
+      say.textContent = 'Es wird hell – weiter geht’s!';
     }
-    if (result.glanz) {
-      sfx.word();
-      burst(sx(tikaX, 0), sy(0, 1), glow, 16);
-      pop('Im Ring!');
+
+    if (result.type === 'hell') {
+      const wordDone = item.ch === ' ' || game.hell === game.items.length;
+      if (wordDone) sfx.word();
+      else sfx.ok();
+      burst(sx(item.x * 0.9, z), sy(z, 1.05), color, wordDone ? 12 : 6);
     } else {
-      sfx.ok();
-      burst(sx(item.x, z), sy(z, 1), color, 6);
+      catches.push({ x: sx(item.x, z), y: sy(z, 1), r: itemRadius(item, z, item), color, life: 1 });
+      if (result.glanz) {
+        sfx.word();
+        burst(sx(tikaX, 0), sy(0, 1), glow, 16);
+        pop('Im Ring!');
+      } else {
+        sfx.ok();
+        burst(sx(item.x, z), sy(z, 1), color, 6);
+      }
     }
     updateAids();
     updateHud();
@@ -592,7 +657,7 @@ export function flightScreen(root, ctx, mission) {
   window.addEventListener('resize', resize);
   ctx.debug = {
     get phase() { return phase; },
-    get flight() { return flight; },
+    get flight() { return game; },
     /** Moves the flight on by hand (tests and screenshots, see src/dev.js). */
     tick(dt) {
       if (phase === 'play') step(dt);

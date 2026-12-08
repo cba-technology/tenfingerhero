@@ -36,7 +36,7 @@ export function mapScreen(root, ctx, worldId) {
     if (isNext) cls.push('node--next');
     const face = mission.boss
       ? h('span', { class: 'node__face', html: wirrling(world.boss, earned > 0) })
-      : h('span', { class: 'node__num' }, !open ? '🔒' : mission.art === 'flug' ? '✦' : String(i + 1));
+      : h('span', { class: 'node__num' }, !open ? '🔒' : mission.art !== 'flug' ? String(i + 1) : mission.spiel === 'laternen' ? '☼' : '✦');
     return h('div', { class: 'path__stop', style: `left:${points[i].x}%;top:${points[i].y}%` },
       isNext ? h('span', { class: 'path__tika', html: tika() }) : null,
       h('button', {
@@ -69,7 +69,7 @@ export function mapScreen(root, ctx, worldId) {
   const anyDone = totalStars(state) > 0;
   const nextCard = next.world === world || !worldOpen
     ? h('section', { class: 'card card--next' },
-        h('div', { class: 'card__label' }, next.art === 'flug' ? 'Als Nächstes: Funkenflug' : next.neu.length ? 'Nächste Mission: neue Tasten' : 'Nächste Mission'),
+        h('div', { class: 'card__label' }, next.art === 'flug' ? `Als Nächstes: ${next.spiel === 'laternen' ? 'Laternenweg' : 'Funkenflug'}` : next.neu.length ? 'Nächste Mission: neue Tasten' : 'Nächste Mission'),
         h('div', { class: 'card__title' }, next.titel),
         h('a', { class: 'btn btn--big', href: `#/mission/${next.id}` }, 'Los!'))
     : h('section', { class: 'card card--next' },

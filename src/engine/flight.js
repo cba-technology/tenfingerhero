@@ -6,6 +6,7 @@
 
 import { ROWS, keyInfo } from '../content/de/layout.js';
 import { focusKeys } from '../content/de/curriculum.js';
+import { generate } from './generator.js';
 
 export const FLIGHT = {
   speed: 6, // track units per second at tempo 1
@@ -220,4 +221,130 @@ export class Flight {
 /** A flight always earns a star – it is a breather, not a test. More stars for more sparks. */
 export function flightStars(quote) {
   return quote >= 0.92 ? 3 : quote >= 0.8 ? 2 : 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Second in-between world ("Laternenweg"): the path is dark. Every lantern carries a character;
+// typing it lights the lantern and the stretch of path beneath it. Tika only flies as far as the
+// path is lit and simply waits at the edge of the dark – the child sets the pace.
+
+export const TRAIL = {
+  speed: 5, // track units per second at tempo 1
+  gap: 7, // distance between two lanterns
+  stop: 1.5, // Tika waits this far in front of the first dark lantern
+  tempoStart: 0.7,
+  tempoMin: 0.4,
+  tempoMax: 1.4,
+};
+
+/** The words of a lantern path: what the mission's exercises would offer, about `length` characters. */
+export function trailText(mission, known, rng = Math.random, length = 38) {
+  const focus = mission.fokus || focusKeys(mission);
+  const lines = generate({ ...mission, art: 'woerter', boss: false, probe: false, fokus: focus }, known, rng);
+  const marks = focus.filter((c) => c === '?' || c === '!');
+  const words = [];
+  for (const word of lines.join(' ').split(' ')) {
+    if (words.join(' ').length >= length) break;
+    const bare = word.replace(/[.,]$/, '');
+    words.push(marks.length && words.length % 2 ? bare + marks[(words.length >> 1) % marks.length] : word);
+  }
+  return words.join(' ');
+}
+
+/** @returns {object[]} lanterns in typing order: { kind: 'laterne', at, ch, x, status: 'dunkel' } */
+export function planTrail(mission, known, rng = Math.random) {
+  return [...trailText(mission, known, rng)].map((ch, i) => ({
+    kind: 'laterne', at: 12 + i * TRAIL.gap, ch, x: sideOf(ch), status: 'dunkel',
+  }));
+}
+
+/** One run of a lantern path. Call `advance` every frame and `press` for every key. */
+export class Trail {
+  constructor(items) {
+    this.items = items;
+    this.pos = 0;
+    this.tempo = TRAIL.tempoStart;
+    this.hell = 0; // lanterns lit so far
+    this.gleit = 0; // lit before Tika had to wait: she glides on without stopping
+    this.fehler = 0; // lanterns with at least one wrong key
+    this.wartet = false;
+    this.keyStats = {};
+    this.ende = (items.at(-1)?.at ?? 0) + 6;
+    this.done = items.length === 0;
+  }
+
+  /** The next dark lantern. */
+  get ziel() {
+    return this.items[this.hell] || null;
+  }
+
+  // The same names as in Flight, so that the screen can treat both alike.
+  get inReichweite() {
+    return this.done ? null : this.ziel;
+  }
+
+  distance(item) {
+    return item.at - this.pos;
+  }
+
+  /** The path is lit up to here. */
+  get licht() {
+    return this.hell ? this.items[this.hell - 1].at + TRAIL.gap * 0.5 : 4;
+  }
+
+  get fortschritt() {
+    return this.items.length ? this.hell / this.items.length : 1;
+  }
+
+  get quote() {
+    return this.items.length ? this.items.length / (this.items.length + this.fehler) : 1;
+  }
+
+  advance(dt) {
+    if (this.done) return;
+    const target = this.ziel;
+    const limit = target ? target.at - TRAIL.stop : this.ende;
+    const next = this.pos + TRAIL.speed * this.tempo * dt;
+    if (next < limit) {
+      this.pos = next;
+    } else {
+      this.pos = Math.max(this.pos, limit);
+      if (target && !this.wartet) {
+        this.wartet = true;
+        this.tempo = Math.max(TRAIL.tempoMin, this.tempo * 0.92); // fly a little slower from now on
+      }
+      if (!target) this.done = true;
+    }
+  }
+
+  /**
+   * @returns {{type: 'leer'} | {type: 'falsch', item, misses: number}
+   *         | {type: 'hell', item, gleit: boolean, weiter: boolean}}  weiter: Tika had been waiting
+   */
+  press(ch) {
+    const item = this.inReichweite;
+    if (!item) return { type: 'leer' };
+    const stat = (this.keyStats[item.ch] ??= { r: 0, f: 0 });
+
+    if (ch !== item.ch) {
+      item.misses = (item.misses || 0) + 1;
+      if (!item.fehler) {
+        item.fehler = true;
+        this.fehler++;
+        stat.f++;
+      }
+      return { type: 'falsch', item, misses: item.misses };
+    }
+
+    const weiter = this.wartet;
+    item.status = 'hell';
+    item.gleit = !weiter;
+    if (item.gleit) this.gleit++;
+    this.wartet = false;
+    this.hell++;
+    stat.r++;
+    // Well ahead of Tika: she may fly a little faster.
+    if (this.distance(item) > TRAIL.gap * 2.5) this.tempo = Math.min(TRAIL.tempoMax, this.tempo * 1.04);
+    return { type: 'hell', item, gleit: item.gleit, weiter };
+  }
 }

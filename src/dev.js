@@ -7,7 +7,8 @@
 //   ?dev=1&auto=12&fehler=3 … with 3 wrong keys in between
 //   ?dev=1&auto=12&falsch=2 … then press a wrong key twice and stop (shows Tika's rescue hint)
 //
-// On a flight (Funkenflug) `auto` counts caught sparks, and the flight is moved on by hand.
+// On a flight (Funkenflug, Laternenweg) `auto` counts caught sparks or lit lanterns, and the
+// flight is moved on by hand.
 //   ?dev=1&auto=alle&halt=wegweiser   … stop in front of the first signpost
 //
 // Example: http://localhost:8000/?dev=1&bis=w2m4&auto=20#/mission/w2m4
@@ -38,6 +39,7 @@ export function setup(params, ctx) {
     const target = allMissions().find((x) => x.id === until);
     if (target) ctx.state.seen[target.world.id] = true;
     ctx.state.seen.flug = true;
+    ctx.state.seen.laternen = true;
   }
 
   const auto = params.get('auto');

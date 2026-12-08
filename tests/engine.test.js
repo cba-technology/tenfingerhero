@@ -4,7 +4,9 @@ import { keyInfo, howTo, hintFor, HOME_KEYS } from '../src/content/de/layout.js'
 import { WORDS, NOUNS, SENTENCES } from '../src/content/de/words.js';
 import { generate, canType, wrap, seeded } from '../src/engine/generator.js';
 import { Session, starsFor } from '../src/engine/session.js';
-import { FLIGHT, Flight, flightChars, flightStars, planFlight, sideOf } from '../src/engine/flight.js';
+import {
+  FLIGHT, Flight, TRAIL, Trail, flightChars, flightStars, planFlight, planTrail, sideOf, trailText,
+} from '../src/engine/flight.js';
 import {
   emptyState, load, save, isUnlocked, currentMission, recordResult, learnedKeys, weakestKeys, missionsToday,
 } from '../src/engine/progress.js';
@@ -54,6 +56,8 @@ test('Lehrplan: flache Lernkurve – nach neuen Tasten folgen drei Stationen ohn
   for (const world of WORLDS) {
     const arten = world.missions.map((x) => (x.neu.length ? 'neu' : x.art === 'flug' ? 'flug' : 'üben'));
     equal(arten, ['neu', 'üben', 'flug', 'üben', 'neu', 'üben', 'flug', 'üben', 'üben', 'üben'], world.id);
+    equal([world.missions[2].spiel, world.missions[6].spiel], ['funken', 'laternen'], world.id);
+    assert(world.landschaft, `${world.id}: keine Landschaft`);
     assert(world.missions.at(-2).probe, `${world.id}: vor dem Endgegner fehlt die Generalprobe`);
     for (const mission of world.missions) assert(mission.neu.length <= 2, `${mission.id}: zu viele neue Tasten`);
   }
@@ -231,6 +235,46 @@ test('Funkenflug: am Wegweiser sind beide Wege richtig, und der Flug wird nie sc
 
 test('Funkenflug: es gibt immer mindestens einen Stern', () => {
   equal([1, 0.92, 0.85, 0.8, 0.5, 0].map(flightStars), [3, 3, 2, 2, 1, 1]);
+});
+
+test('Laternenweg: nur bekannte Zeichen, mit Leertasten und den neuen Tasten', () => {
+  const paths = allMissions().filter((x) => x.spiel === 'laternen');
+  equal(paths.length, 10);
+  for (const mission of paths) {
+    const known = knownKeys(mission.id);
+    for (let seed = 1; seed <= 10; seed++) {
+      const text = trailText(mission, known, seeded(seed));
+      assert(text.length >= 30 && text.length <= 60, `${mission.id}: Länge ${text.length}: "${text}"`);
+      assert(canType(text, known), `${mission.id}: nicht tippbar: "${text}"`);
+      assert(text.includes(' ') && text === text.trim() && !text.includes('  '), `${mission.id}: Leerzeichen: "${text}"`);
+      const items = planTrail(mission, known, seeded(seed));
+      equal(items.map((x) => x.ch).join(''), text);
+      equal(items[1].at - items[0].at, TRAIL.gap);
+    }
+  }
+  assert(/[?!]/.test(trailText(allMissions().find((x) => x.id === 'w10m7'), knownKeys('w10m7'), seeded(1))), 'Frage- und Ausrufezeichen');
+  assert(/[A-ZÄÖÜ]/.test(trailText(allMissions().find((x) => x.id === 'w9m7'), knownKeys('w9m7'), seeded(1))), 'Großbuchstaben');
+});
+
+test('Laternenweg: Tika fliegt nur so weit, wie es hell ist, und wartet ohne Strafe', () => {
+  const lamp = (i, ch) => ({ kind: 'laterne', at: 12 + i * TRAIL.gap, ch, x: sideOf(ch), status: 'dunkel' });
+  const t = new Trail([lamp(0, 'f'), lamp(1, 'j'), lamp(2, ' '), lamp(3, 'f')]);
+  equal(t.press('f'), { type: 'hell', item: t.items[0], gleit: true, weiter: false });
+  for (let i = 0; i < 200; i++) t.advance(0.1); // nobody types: Tika stops in front of the dark lantern
+  equal(t.pos, t.items[1].at - TRAIL.stop);
+  assert(t.wartet && !t.done);
+  equal(t.press('x').type, 'falsch');
+  equal(t.press('x').misses, 2);
+  equal(t.press('j'), { type: 'hell', item: t.items[1], gleit: false, weiter: true });
+  equal(t.press(' ').gleit, true);
+  t.press('f');
+  assert(!t.done, 'erst am Ziel ist der Weg zu Ende');
+  for (let i = 0; i < 400 && !t.done; i++) t.advance(0.1);
+  assert(t.done);
+  equal([t.hell, t.gleit, t.fehler], [4, 3, 1]);
+  equal(t.quote, 0.8);
+  equal(t.keyStats, { f: { r: 2, f: 0 }, j: { r: 1, f: 1 }, ' ': { r: 1, f: 0 } });
+  assert(t.tempo >= TRAIL.tempoMin && t.tempo <= TRAIL.tempoMax);
 });
 
 // --- session ------------------------------------------------------------------------------------

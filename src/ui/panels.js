@@ -17,7 +17,8 @@ export function onward(ctx, mission) {
   const next = nextMission(mission.id);
   if (!next) return { label: 'Zur Karte', run: () => ctx.go('#/karte') };
   if (next.world !== mission.world) return { label: 'Zur nächsten Welt', run: () => ctx.go(`#/karte/${next.world.id}`) };
-  return { label: next.art === 'flug' ? 'Zum Funkenflug' : 'Nächste Mission', run: () => ctx.go(`#/mission/${next.id}`) };
+  const label = next.art !== 'flug' ? 'Nächste Mission' : next.spiel === 'laternen' ? 'Zum Laternenweg' : 'Zum Funkenflug';
+  return { label, run: () => ctx.go(`#/mission/${next.id}`) };
 }
 
 /**

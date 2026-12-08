@@ -36,10 +36,10 @@ export function parentsScreen(root, ctx) {
         h('p', null, 'Ihr Kind lernt das Zehn-Finger-Schreiben auf einer deutschen Tastatur (QWERTZ). In zehn Welten kommen Schritt für Schritt neue Tasten dazu – von der Grundreihe bis zu Großbuchstaben und Satzzeichen. Am Ende jeder Welt wartet ein Zwischengegner.'),
 
         h('h2', null, 'Kleine Schritte'),
-        h('p', null, 'Es kommen nie mehr als zwei neue Tasten auf einmal dazu. Danach folgen drei Stationen ohne Neues: üben, ein Funkenflug und noch einmal üben. Erst dann kommt das nächste Tastenpaar. So arbeiten auch bewährte Lehrgänge für die Grundschule. Am Anfang tippt Ihr Kind deshalb noch keine Wörter, sondern Buchstabengruppen – echte Wörter beginnen in der zweiten Welt.'),
+        h('p', null, 'Es kommen nie mehr als zwei neue Tasten auf einmal dazu. Danach folgen drei Stationen ohne Neues: üben, eine Zwischenwelt und noch einmal üben. Erst dann kommt das nächste Tastenpaar. So arbeiten auch bewährte Lehrgänge für die Grundschule. Am Anfang tippt Ihr Kind deshalb noch keine Wörter, sondern Buchstabengruppen – echte Wörter beginnen in der zweiten Welt.'),
 
-        h('h2', null, 'Der Funkenflug'),
-        h('p', null, 'Zwischen den Übungen fliegt das Glühwürmchen Tika durch die Nacht und fängt Lichtfunken. Auf jedem Funken steht ein Buchstabe; wer ihn tippt, fängt den Funken. Die Funken fliegen dort, wo ihre Taste auf der Tastatur liegt, und tragen die Farbe des passenden Fingers. Der Flug passt sein Tempo an Ihr Kind an und kann nicht verloren werden.'),
+        h('h2', null, 'Die Zwischenwelten'),
+        h('p', null, 'Zwischen den Übungen fliegt das Glühwürmchen Tika durch die Nacht. Im Funkenflug kommen Lichtfunken auf sie zu; auf jedem steht ein Buchstabe, und wer ihn tippt, fängt den Funken. Auf dem Laternenweg liegt der Weg im Dunkeln: Jeder getippte Buchstabe zündet eine Laterne an, und Tika fliegt nur so weit, wie es hell ist – hier bestimmt Ihr Kind das Tempo ganz allein. Funken und Laternen stehen dort, wo ihre Taste auf der Tastatur liegt, und tragen die Farbe des passenden Fingers. Beides kann nicht verloren werden.'),
 
         h('h2', null, 'Wie oft und wie lange?'),
         h('p', null, 'Am besten 10 bis 15 Minuten am Tag, an vier bis fünf Tagen pro Woche. Kurze, regelmäßige Einheiten wirken deutlich besser als eine lange. Das Spiel schlägt deshalb ein Tagesziel von drei Missionen vor und rät nach sechs Missionen zu einer Pause. So dauert der ganze Weg sieben bis neun Wochen. Jüngere Kinder brauchen oft länger – das ist völlig in Ordnung.'),
