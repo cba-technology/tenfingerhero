@@ -5,10 +5,13 @@ Zehn-Finger-Schreiben lernen.
 
 Graf Wirrwarr hat in Tastonien alle Buchstaben durcheinandergewirbelt. Zusammen mit dem
 Glühwürmchen Tika bringen die zehn Finger des Kindes Taste für Taste wieder zum Leuchten:
-acht Welten, 56 Missionen, acht Zwischengegner – gedacht für etwa acht Wochen mit 10 bis 15
-Minuten am Tag.
+zehn Welten, 100 Stationen, zehn Zwischengegner – gedacht für sieben bis neun Wochen mit 10 bis
+15 Minuten am Tag.
 
 - Deutsche Tastatur (QWERTZ), Sprache Deutsch
+- Flache Lernkurve: höchstens zwei neue Tasten auf einmal, danach drei Stationen nur zum Üben
+- Funkenflug als Zwischenwelt: Tika fliegt durch die Nacht und fängt Funken – mit den Tasten,
+  die gerade gelernt wurden
 - Sterne gibt es für Genauigkeit, nie für Tempo
 - Die Bildschirmtastatur wird in vier Stufen ausgeblendet, bis das Kind blind tippt
 - Kein Konto, keine Werbung, keine Datenübertragung – der Spielstand bleibt im Browser
@@ -37,7 +40,7 @@ Gebraucht werden ein aktueller Browser (Chrome, Edge, Firefox, Safari) und eine 
 index.html             Startseite
 css/style.css          Gestaltung
 src/content/de/        Inhalte: Tastaturlayout, Lehrplan mit Geschichte, Wortlisten
-src/engine/            Spiellogik ohne Oberfläche: Übungen erzeugen, Tippen auswerten, Spielstand
+src/engine/            Spiellogik ohne Oberfläche: Übungen erzeugen, Tippen auswerten, Funkenflug, Spielstand
 src/ui/                Bildschirme, Bildschirmtastatur, Figuren, Töne
 tests/                 Tests, laufen im Browser
 tools/run_tests.py     startet die Tests in einem Headless-Browser
@@ -62,7 +65,7 @@ Oder bei laufendem Server <http://localhost:8000/tests/> öffnen. Die Tests prü
 dass jede Mission nur Zeichen verlangt, die das Kind schon gelernt hat.
 
 Zum Ausprobieren einzelner Stellen gibt es Entwickler-Parameter, die nichts speichern – siehe
-`src/dev.js`. Beispiel: `http://localhost:8000/?dev=1&bis=w3m2#/karte`.
+`src/dev.js`. Beispiel: `http://localhost:8000/?dev=1&bis=w3m3#/mission/w3m3` öffnet einen Funkenflug.
 
 ## Lizenz
 

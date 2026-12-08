@@ -226,7 +226,7 @@ function sentenceLines(known, focus, count, rng) {
  */
 export function generate(mission, known, rng = Math.random) {
   const focus = mission.fokus || focusKeys(mission);
-  const late = (mission.worldIndex ?? 0) >= 3;
+  const late = (mission.worldIndex ?? 0) >= 4;
 
   if (mission.art === 'tasten') return drillLines(mission, known, rng);
 

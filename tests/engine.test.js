@@ -4,6 +4,7 @@ import { keyInfo, howTo, hintFor, HOME_KEYS } from '../src/content/de/layout.js'
 import { WORDS, NOUNS, SENTENCES } from '../src/content/de/words.js';
 import { generate, canType, wrap, seeded } from '../src/engine/generator.js';
 import { Session, starsFor } from '../src/engine/session.js';
+import { FLIGHT, Flight, flightChars, flightStars, planFlight, sideOf } from '../src/engine/flight.js';
 import {
   emptyState, load, save, isUnlocked, currentMission, recordResult, learnedKeys, weakestKeys, missionsToday,
 } from '../src/engine/progress.js';
@@ -49,6 +50,15 @@ test('Lehrplan: eindeutige Missionen, jede Welt endet mit einem Endgegner', () =
   }
 });
 
+test('Lehrplan: flache Lernkurve – nach neuen Tasten folgen drei Stationen ohne Neues', () => {
+  for (const world of WORLDS) {
+    const arten = world.missions.map((x) => (x.neu.length ? 'neu' : x.art === 'flug' ? 'flug' : 'üben'));
+    equal(arten, ['neu', 'üben', 'flug', 'üben', 'neu', 'üben', 'flug', 'üben', 'üben', 'üben'], world.id);
+    assert(world.missions.at(-2).probe, `${world.id}: vor dem Endgegner fehlt die Generalprobe`);
+    for (const mission of world.missions) assert(mission.neu.length <= 2, `${mission.id}: zu viele neue Tasten`);
+  }
+});
+
 test('Lehrplan: am Ende sind alle Buchstaben und Satzzeichen gelernt', () => {
   const known = knownKeys(allMissions().at(-1).id);
   for (const ch of 'abcdefghijklmnopqrstuvwxyzäöüß,.-?!') assert(known.has(ch), `fehlt: ${ch}`);
@@ -71,10 +81,14 @@ test('Die Tastatur wird schrittweise ausgeblendet', () => {
   for (const mission of allMissions()) {
     if (mission.neu.length) equal(mission.hilfe, 1, `${mission.id}: neue Tasten brauchen die Leuchtspur`);
   }
-  // From world 3 on, known keys are practised without labels.
-  for (const mission of allMissions()) {
-    if (mission.worldIndex >= 2 && !mission.neu.length) assert(mission.hilfe >= 3, mission.id);
+  // Freshly learned keys are first practised with the labelled keyboard, then without labels.
+  for (const world of WORLDS) {
+    const [, ueben, , festigen] = world.missions;
+    equal(ueben.hilfe, 2, ueben.id);
+    assert(festigen.hilfe >= 3, festigen.id);
+    assert(world.missions.at(-1).hilfe >= 3, `${world.id}: Endgegner ohne Beschriftung`);
   }
+  equal(allMissions().find((x) => x.hilfe === 4).id, 'w2m9', 'erste Tarnkappe am Ende der zweiten Welt');
 });
 
 // --- words --------------------------------------------------------------------------------------
@@ -96,7 +110,7 @@ test('canType beachtet, welche Umschalttaste schon gelernt ist', () => {
 // --- generator ----------------------------------------------------------------------------------
 
 test('Jede Mission liefert nur Zeichen, die das Kind schon kennt', () => {
-  for (const mission of allMissions()) {
+  for (const mission of allMissions().filter((x) => x.art !== 'flug')) {
     const known = knownKeys(mission.id);
     for (let seed = 1; seed <= 25; seed++) {
       const lines = generate(mission, known, seeded(seed));
@@ -123,19 +137,100 @@ test('Missionen mit neuen Tasten üben genau diese Tasten', () => {
 test('Vor den Großbuchstaben kommen keine Namenwörter vor', () => {
   const lower = new Set(NOUNS.map((w) => w.toLowerCase()));
   const real = new Set(WORDS);
-  for (const mission of allMissions().filter((x) => x.worldIndex < 6 && x.art === 'woerter')) {
+  for (const mission of allMissions().filter((x) => x.worldIndex < 8 && x.art === 'woerter')) {
     const text = generate(mission, knownKeys(mission.id), seeded(3)).join(' ');
     for (const word of text.split(/[ ,.]+/)) assert(!lower.has(word) || real.has(word), `${mission.id}: ${word}`);
   }
 });
 
-test('focusKeys: Übungsmissionen stützen sich auf die neuen Tasten ihrer Welt', () => {
-  equal(focusKeys(allMissions().find((x) => x.id === 'w1m3')), ['f', 'j', 'd', 'k']);
-  equal(focusKeys(allMissions().find((x) => x.id === 'w2m1')), ['e', 'i']);
+test('focusKeys: geübt wird das zuletzt gelernte Tastenpaar, vor dem Endgegner die ganze Welt', () => {
+  const focus = (id) => focusKeys(allMissions().find((x) => x.id === id));
+  equal(focus('w1m2'), ['f', 'j']);
+  equal(focus('w1m7'), ['d', 'k']);
+  equal(focus('w1m9'), ['f', 'j', 'd', 'k']);
+  equal(focus('w1boss'), ['f', 'j', 'd', 'k']);
+  equal(focus('w3m1'), ['e', 'i']);
 });
 
 test('wrap bricht Sätze an Wortgrenzen um', () => {
   equal(wrap('Heute regnet es, aber morgen scheint die Sonne.', 32), ['Heute regnet es, aber morgen', 'scheint die Sonne.']);
+});
+
+// --- flight (Funkenflug) ------------------------------------------------------------------------
+
+const spark = (at, ch) => ({ kind: 'funke', at, ch, x: sideOf(ch), status: 'offen' });
+
+test('Funkenflug: Funken fliegen dort, wo ihre Taste liegt', () => {
+  assert(sideOf('a') < sideOf('f') && sideOf('f') < 0, 'linke Hand links');
+  assert(sideOf('j') > 0 && sideOf('ö') > sideOf('j'), 'rechte Hand rechts');
+  for (const ch of 'qwertasdfgyxcvb') assert(sideOf(ch) < 0, ch);
+  for (const ch of 'zuiopühjklöänm,.-ß') assert(sideOf(ch) > 0, ch);
+});
+
+test('Funkenflug: jeder Flug verlangt nur bekannte Zeichen und beginnt mit den neuen Tasten', () => {
+  const flights = allMissions().filter((x) => x.art === 'flug');
+  equal(flights.length, 20);
+  for (const mission of flights) {
+    const known = knownKeys(mission.id);
+    for (let seed = 1; seed <= 10; seed++) {
+      const items = planFlight(mission, known, seeded(seed));
+      const sparks = items.filter((x) => x.kind === 'funke');
+      equal(sparks.length, 24, mission.id);
+      for (let i = 1; i < items.length; i++) assert(items[i].at - items[i - 1].at >= FLIGHT.gap * 0.9, `${mission.id}: zu dicht`);
+      const chars = items.flatMap((x) => (x.kind === 'funke' ? [x.ch] : [x.links, x.rechts]));
+      for (const ch of chars) assert(canType(ch, known), `${mission.id}: "${ch}" ist noch nicht gelernt`);
+      for (const fork of items.filter((x) => x.kind === 'gabel')) {
+        assert(sideOf(fork.links) < 0 && sideOf(fork.rechts) > 0, `${mission.id}: Wegweiser ${fork.links}/${fork.rechts}`);
+      }
+      const { focus } = flightChars(mission, known);
+      assert(focus.includes(sparks[0].ch), `${mission.id}: beginnt nicht mit einer neuen Taste`);
+      assert(sparks.filter((x) => focus.includes(x.ch)).length >= 10, `${mission.id}: neue Tasten zu selten`);
+    }
+  }
+  equal(flightChars(allMissions().find((x) => x.id === 'w1m3'), knownKeys('w1m3')), { focus: ['f', 'j'], rest: [] });
+  assert(flightChars(allMissions().find((x) => x.id === 'w9m3'), knownKeys('w9m3')).focus.includes('F'), 'Großbuchstaben der linken Hand');
+});
+
+test('Funkenflug: fangen, daneben tippen, vorbeifliegen', () => {
+  const f = new Flight([spark(30, 'f'), spark(43, 'j'), spark(56, 'f')]);
+  equal(f.press('f').type, 'leer', 'zu weit weg: nichts passiert');
+  f.advance(1); // 0.8 × 6 = 4.8 units
+  equal(f.inReichweite.ch, 'f');
+  equal(f.press('x'), { type: 'falsch', item: f.items[0], misses: 1 });
+  equal(f.press('x').misses, 2);
+  equal(f.fehler, 1, 'ein Funke zählt höchstens einmal als Fehler');
+  equal(f.press('f').glanz, false);
+  equal(f.press('j').type, 'leer', 'der nächste Funke ist noch zu weit weg');
+
+  while (f.distance(f.items[1]) > FLIGHT.ring) f.advance(0.1);
+  equal(f.press('j').glanz, true, 'im Ring gefangen');
+
+  const tempo = f.tempo;
+  let passed = [];
+  while (!f.done) passed = passed.concat(f.advance(0.1));
+  equal(passed.map((e) => e.item.ch), ['f']);
+  assert(f.tempo < tempo, 'nach einem verpassten Funken wird der Flug langsamer');
+  equal([f.gefangen, f.glanz, f.vorbei, f.fehler], [2, 1, 1, 1]);
+  equal(f.quote, 0.5);
+  equal(f.keyStats, { f: { r: 1, f: 2 }, j: { r: 1, f: 0 } });
+});
+
+test('Funkenflug: am Wegweiser sind beide Wege richtig, und der Flug wird nie schneller als erlaubt', () => {
+  const f = new Flight([{ kind: 'gabel', at: 10, links: 'f', rechts: 'j', status: 'offen' }, ...Array.from({ length: 40 }, (_, i) => spark(23 + i * 13, 'f'))]);
+  equal(f.press('k').type, 'falsch');
+  equal(f.fehler, 0, 'am Wegweiser gibt es keine Fehlerpunkte');
+  equal(f.press('j'), { type: 'abgebogen', item: f.items[0], richtung: 1 });
+  while (!f.done) {
+    f.advance(0.05);
+    if (f.inReichweite) f.press('f');
+  }
+  equal(f.gefangen, 40);
+  equal(f.quote, 1);
+  assert(f.tempo > FLIGHT.tempoStart && f.tempo <= FLIGHT.tempoMax, `Tempo ${f.tempo}`);
+});
+
+test('Funkenflug: es gibt immer mindestens einen Stern', () => {
+  equal([1, 0.92, 0.85, 0.8, 0.5, 0].map(flightStars), [3, 3, 2, 2, 1, 1]);
 });
 
 // --- session ------------------------------------------------------------------------------------

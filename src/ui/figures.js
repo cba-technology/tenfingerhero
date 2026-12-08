@@ -35,10 +35,14 @@ const BODIES = {
   bat: () => '<path d="M44 58 L6 34 L16 60 L4 74 L26 74 L44 84Z M76 58 L114 34 L104 60 L116 74 L94 74 L76 84Z" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="66" r="32"/><path d="M42 40 L38 20 L54 36Z M78 40 L82 20 L66 36Z" stroke-width="3" stroke-linejoin="round"/>',
   blot: () => '<circle cx="60" cy="64" r="36"/><circle cx="20" cy="50" r="9"/><circle cx="100" cy="54" r="11"/><circle cx="30" cy="98" r="10"/><circle cx="92" cy="96" r="8"/><circle cx="60" cy="18" r="8"/><circle cx="96" cy="26" r="5"/>',
   giant: () => '<rect x="24" y="14" width="72" height="94" rx="26"/>',
+  knot: () => '<circle cx="60" cy="64" r="40"/><path d="M92 92 Q112 100 104 114 Q98 120 92 112" fill="none" stroke-width="6" stroke-linecap="round"/>',
+  squid: () => '<path d="M60 14 C90 14 100 40 100 62 L100 84 H20 L20 62 C20 40 30 14 60 14Z"/>' +
+    [24, 40, 56, 72, 88].map((x, i) => `<path d="M${x + 4} 82 Q${x - 6 + (i % 2) * 12} 98 ${x + 4} 112" fill="none" stroke-width="10" stroke-linecap="round"/>`).join(''),
   count: () => '<path d="M60 22 C92 22 104 50 104 76 A44 30 0 0 1 16 76 C16 50 28 22 60 22Z"/>',
 };
 
 const EXTRAS = {
+  knot: '<path d="M26 50 Q60 22 94 50 M22 70 Q60 100 98 70 M40 30 Q30 64 44 98 M80 30 Q92 64 76 98" fill="none" stroke="#2b1d4f" stroke-width="2.5" stroke-linecap="round" opacity=".28"/>',
   giant: '<path d="M34 78 Q60 122 86 78 Q60 90 34 78Z" fill="#fff" opacity=".85"/>',
   count: '<rect x="40" y="2" width="40" height="24" rx="3" fill="#2b1d4f"/><rect x="30" y="22" width="60" height="7" rx="3" fill="#2b1d4f"/><rect x="40" y="16" width="40" height="5" fill="#ff7a90"/>',
 };

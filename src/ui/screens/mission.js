@@ -1,12 +1,14 @@
 // The heart of the game: one mission, from "fingers on F and J" to the star rating.
 
-import { h, stars } from '../dom.js';
+import { h } from '../dom.js';
 import { tika, wirrling } from '../figures.js';
 import { createKeyboard, createHands } from '../keyboard.js';
 import { showDialog, cast, personalize } from '../dialog.js';
 import { sfx } from '../sound.js';
+import { gatePanel, keyboardCheck, onward, resultPanel, worstKey } from '../panels.js';
+import { flightScreen } from './flight.js';
 import { FINALE, HELP, allMissions, findMission, knownKeys, nextMission } from '../../content/de/curriculum.js';
-import { LAYOUT_PROBE, hintFor, howTo } from '../../content/de/layout.js';
+import { hintFor, howTo } from '../../content/de/layout.js';
 import { generate } from '../../engine/generator.js';
 import { Session, starsFor } from '../../engine/session.js';
 import { isUnlocked, learnedKeys, recordResult, starsOf, weakestKeys } from '../../engine/progress.js';
@@ -41,6 +43,8 @@ export function missionScreen(root, ctx, id) {
     ctx.go('#/karte');
     return undefined;
   }
+  if (mission.art === 'flug') return flightScreen(root, ctx, mission);
+
   const world = mission.world;
   const known = training ? mission.known : knownKeys(mission.id);
   const help = mission.hilfe;
@@ -107,8 +111,8 @@ export function missionScreen(root, ctx, id) {
   const isNewKey = (ch) =>
     mission.neu.includes(ch) || (ch !== ch.toLowerCase() && mission.neu.some(isShiftToken));
 
-  /** Level 1 lights every key in the first two worlds, later only the keys that are new. */
-  const lightsAhead = (ch) => help === 1 && (mission.worldIndex < 2 || isNewKey(ch));
+  /** Level 1 lights every key in the first three worlds, later only the keys that are new. */
+  const lightsAhead = (ch) => help === 1 && (mission.worldIndex < 3 || isNewKey(ch));
   const missesBeforeRescue = help >= 3 ? 2 : 1;
 
   function updateAids() {
@@ -178,14 +182,7 @@ export function missionScreen(root, ctx, id) {
     bubble.textContent = mission.text;
     aid.hidden = false;
     stage.classList.remove('stage--result');
-    const cloak = mission.worldIndex >= 1
-      ? h('p', { class: 'gate__cloak' }, 'Tarnumhang bereit? Lege das Tuch über deine Hände.')
-      : null;
-    lane.replaceChildren(
-      h('div', { class: 'gate' },
-        h('p', { class: 'gate__text' }, 'Finger auf die Grundstellung! Halte ', h('kbd', null, 'F'), ' und ', h('kbd', null, 'J'), ' gleichzeitig gedrückt.'),
-        cloak,
-        h('button', { class: 'link', type: 'button', onclick: beginPlay }, 'oder hier klicken')));
+    lane.replaceChildren(gatePanel({ cloak: mission.worldIndex >= 1, onClick: beginPlay }));
     updateAids();
   }
 
@@ -239,7 +236,6 @@ export function missionScreen(root, ctx, id) {
   }
 
   function showResult(earned, acc, cpm, won) {
-    const next = training ? null : nextMission(mission.id);
     const percent = Math.floor(acc * 100);
 
     let headline;
@@ -261,51 +257,29 @@ export function missionScreen(root, ctx, id) {
       message = 'Kein Problem – so lernen Helden. Tippe ganz langsam und schau genau hin. Du schaffst das!';
     }
 
-    const worst = Object.entries(session.keyStats)
-      .filter(([ch, s]) => s.f > 0 && ch !== ' ')
-      .sort((a, b) => b[1].f - a[1].f)[0];
-    const tip = worst ? h('p', { class: 'result__tip' }, `Merke dir: ${hintFor(worst[0])}`) : null;
-
+    const worst = worstKey(session.keyStats);
     const again = () => openGate();
-    const onward = () => ctx.go(next && next.world === world ? `#/mission/${next.id}` : next ? `#/karte/${next.world.id}` : '#/karte');
-    const primary = earned > 0 && !training
-      ? { label: next ? (next.world === world ? 'Nächste Mission' : 'Zur nächsten Welt') : 'Zur Karte', run: onward }
-      : { label: 'Nochmal', run: again };
+    const leadsOn = earned > 0 && !training;
+    const primary = leadsOn ? onward(ctx, mission) : { label: 'Nochmal', run: again };
     resultAction = primary.run;
     resultReadyAt = performance.now() + 700;
 
     bubble.textContent = message;
     aid.hidden = true;
     stage.classList.add('stage--result');
-    lane.replaceChildren(
-      h('div', { class: 'result' },
-        h('h2', { class: 'result__headline' }, headline),
-        stars(earned, 'stars--big'),
-        h('div', { class: 'result__stats' },
-          h('div', { class: 'stat' }, h('b', null, `${percent} %`), h('span', null, 'richtig getippt')),
-          h('div', { class: 'stat' }, h('b', null, String(cpm)), h('span', null, 'Anschläge pro Minute'))),
-        tip,
-        h('div', { class: 'result__buttons' },
-          h('button', { class: 'btn btn--big', type: 'button', onclick: primary.run }, primary.label),
-          earned > 0 && !training ? h('button', { class: 'btn btn--ghost', type: 'button', onclick: again }, 'Nochmal') : null,
-          h('a', { class: 'btn btn--ghost', href: `#/karte/${world.id}` }, 'Zur Karte')),
-        h('p', { class: 'result__enter' }, 'Weiter mit der Eingabetaste ↵')));
+    lane.replaceChildren(resultPanel({
+      headline,
+      earned,
+      stats: [[`${percent} %`, 'richtig getippt'], [String(cpm), 'Anschläge pro Minute']],
+      tip: worst ? `Merke dir: ${hintFor(worst)}` : null,
+      primary,
+      again: leadsOn ? again : null,
+      worldId: world.id,
+    }));
   }
 
   // --- keyboard input -------------------------------------------------------------------------------
-  let wrongLayout = false;
-
-  function checkKeyboard(e) {
-    const expected = LAYOUT_PROBE[e.code];
-    if (expected && e.key.toLowerCase() !== expected) wrongLayout = true;
-    const capsOn = Boolean(e.getModifierState?.('CapsLock'));
-    warning.textContent = wrongLayout
-      ? 'Deine Tastatur ist nicht auf Deutsch eingestellt. Bitte hole einen Erwachsenen zu Hilfe.'
-      : capsOn
-        ? 'Die Feststelltaste ⇪ ist an. Drücke sie einmal, damit die Buchstaben wieder klein sind.'
-        : '';
-    warning.hidden = !(wrongLayout || capsOn);
-  }
+  const checkKeyboard = keyboardCheck(warning);
 
   function onKeyDown(e) {
     if (phase === 'story') return;
