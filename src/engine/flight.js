@@ -348,3 +348,88 @@ export class Trail {
     return { type: 'hell', item, gleit: item.gleit, weiter };
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Third in-between world ("Sternbild"): Tika flies from star to star and draws a trail of light.
+// Every line of the constellation is one word; each typed character lets the trail grow, and
+// the space after the word brings Tika to the next star. No clock at all.
+
+/** `count` words for the lines of a constellation, from what the mission's exercises would offer. */
+export function planStars(mission, known, rng = Math.random, count = 10) {
+  const fokus = mission.fokus || focusKeys(mission);
+  const words = [];
+  for (let guard = 0; guard < 40 && words.length < count; guard++) {
+    const lines = generate({ ...mission, art: 'woerter', boss: false, probe: false, fokus }, known, rng);
+    for (const word of lines.join(' ').split(' ')) {
+      if (word.length <= 8 && words.length < count && word !== words.at(-1)) words.push(word);
+    }
+  }
+  return words;
+}
+
+/** One run through a constellation. `press` every key; a wrong key does not move on. */
+export class StarPath {
+  /** @param {string[]} words  one per line of the figure */
+  constructor(words) {
+    this.words = words;
+    this.wort = 0; // the line being drawn
+    this.stelle = 0; // characters of it typed so far
+    this.getippt = 0;
+    this.gesamt = words.reduce((sum, w) => sum + w.length, 0) + Math.max(0, words.length - 1);
+    this.fehler = 0; // positions with at least one wrong key
+    this.missesHere = 0;
+    this.keyStats = {};
+    this.done = words.length === 0;
+  }
+
+  /** Characters to type for the current line: the word, and a space unless it is the last one. */
+  get laenge() {
+    return this.words[this.wort].length + (this.wort < this.words.length - 1 ? 1 : 0);
+  }
+
+  get expected() {
+    if (this.done) return null;
+    return this.words[this.wort][this.stelle] ?? ' ';
+  }
+
+  /** How far the trail has grown along the current line, 0 … 1. */
+  get anteil() {
+    return this.done ? 0 : this.stelle / this.laenge;
+  }
+
+  get fortschritt() {
+    return this.gesamt ? this.getippt / this.gesamt : 1;
+  }
+
+  get quote() {
+    return this.gesamt ? this.gesamt / (this.gesamt + this.fehler) : 1;
+  }
+
+  /**
+   * @returns {{type: 'leer'} | {type: 'falsch', expected: string, misses: number}
+   *         | {type: 'strich'}                 the trail grew
+   *         | {type: 'stern', done: boolean}}  the next star is reached
+   */
+  press(ch) {
+    const expected = this.expected;
+    if (expected == null) return { type: 'leer' };
+    const stat = (this.keyStats[expected] ??= { r: 0, f: 0 });
+    if (ch !== expected) {
+      if (this.missesHere === 0) {
+        this.fehler++;
+        stat.f++;
+      }
+      this.missesHere++;
+      return { type: 'falsch', expected, misses: this.missesHere };
+    }
+    if (this.missesHere === 0) stat.r++;
+    this.missesHere = 0;
+    this.getippt++;
+    this.stelle++;
+    if (this.stelle < this.laenge) return { type: 'strich' };
+    this.wort++;
+    this.stelle = 0;
+    this.done = this.wort >= this.words.length;
+    return { type: 'stern', done: this.done };
+  }
+}

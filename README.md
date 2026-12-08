@@ -5,14 +5,14 @@ Zehn-Finger-Schreiben lernen.
 
 Graf Wirrwarr hat in Tastonien alle Buchstaben durcheinandergewirbelt. Zusammen mit dem
 Glühwürmchen Tika bringen die zehn Finger des Kindes Taste für Taste wieder zum Leuchten:
-zehn Welten, 100 Stationen, zehn Zwischengegner – gedacht für sieben bis neun Wochen mit 10 bis
+zehn Welten, 110 Stationen, zehn Zwischengegner – gedacht für acht bis neun Wochen mit 10 bis
 15 Minuten am Tag.
 
 - Deutsche Tastatur (QWERTZ), Sprache Deutsch
 - Flache Lernkurve: höchstens zwei neue Tasten auf einmal, danach drei Stationen nur zum Üben
-- Zwei Zwischenwelten mit eigener Landschaft in jeder Welt: Im Funkenflug fängt Tika Funken, auf
-  dem Laternenweg leuchtet das Kind einen dunklen Weg aus – beides mit den Tasten, die gerade
-  gelernt wurden
+- Drei Zwischenwelten in jeder Welt, jeweils mit eigener Landschaft: Im Funkenflug fängt Tika
+  Funken, auf dem Laternenweg leuchtet das Kind einen dunklen Weg aus, und am Ende entsteht ein
+  Sternbild zum Sammeln – alles mit den Tasten, die gerade gelernt wurden
 - Sterne gibt es für Genauigkeit, nie für Tempo
 - Die Bildschirmtastatur wird in vier Stufen ausgeblendet, bis das Kind blind tippt
 - Kein Konto, keine Werbung, keine Datenübertragung – der Spielstand bleibt im Browser
@@ -67,7 +67,7 @@ dass jede Mission nur Zeichen verlangt, die das Kind schon gelernt hat.
 
 Zum Ausprobieren einzelner Stellen gibt es Entwickler-Parameter, die nichts speichern – siehe
 `src/dev.js`. Beispiel: `http://localhost:8000/?dev=1&bis=w3m3#/mission/w3m3` öffnet einen Funkenflug, mit `w3m7` einen
-Laternenweg.
+Laternenweg, mit `w3stern` ein Sternbild.
 
 ## Lizenz
 

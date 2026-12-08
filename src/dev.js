@@ -40,6 +40,7 @@ export function setup(params, ctx) {
     if (target) ctx.state.seen[target.world.id] = true;
     ctx.state.seen.flug = true;
     ctx.state.seen.laternen = true;
+    ctx.state.seen.sterne = true;
   }
 
   const auto = params.get('auto');

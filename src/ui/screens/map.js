@@ -1,9 +1,11 @@
 import { h, stars } from '../dom.js';
 import { tika, wirrling } from '../figures.js';
 import { WORLDS } from '../../content/de/curriculum.js';
+import { STERNBILDER, figureSvg } from '../../content/de/sternbilder.js';
 import { currentMission, isUnlocked, missionsToday, starsOf, totalStars } from '../../engine/progress.js';
 
 const DAILY_GOAL = 3;
+const GAMES = { funken: ['✦', 'Funkenflug'], laternen: ['☼', 'Laternenweg'], sterne: ['★', 'Sternbild'] };
 const BREAK_AFTER = 6;
 
 export function mapScreen(root, ctx, worldId) {
@@ -36,7 +38,7 @@ export function mapScreen(root, ctx, worldId) {
     if (isNext) cls.push('node--next');
     const face = mission.boss
       ? h('span', { class: 'node__face', html: wirrling(world.boss, earned > 0) })
-      : h('span', { class: 'node__num' }, !open ? '🔒' : mission.art !== 'flug' ? String(i + 1) : mission.spiel === 'laternen' ? '☼' : '✦');
+      : h('span', { class: 'node__num' }, !open ? '🔒' : mission.art === 'flug' ? GAMES[mission.spiel][0] : String(i + 1));
     return h('div', { class: 'path__stop', style: `left:${points[i].x}%;top:${points[i].y}%` },
       isNext ? h('span', { class: 'path__tika', html: tika() }) : null,
       h('button', {
@@ -69,13 +71,25 @@ export function mapScreen(root, ctx, worldId) {
   const anyDone = totalStars(state) > 0;
   const nextCard = next.world === world || !worldOpen
     ? h('section', { class: 'card card--next' },
-        h('div', { class: 'card__label' }, next.art === 'flug' ? `Als Nächstes: ${next.spiel === 'laternen' ? 'Laternenweg' : 'Funkenflug'}` : next.neu.length ? 'Nächste Mission: neue Tasten' : 'Nächste Mission'),
+        h('div', { class: 'card__label' }, next.art === 'flug' ? `Als Nächstes: ${GAMES[next.spiel][1]}` : next.neu.length ? 'Nächste Mission: neue Tasten' : 'Nächste Mission'),
         h('div', { class: 'card__title' }, next.titel),
         h('a', { class: 'btn btn--big', href: `#/mission/${next.id}` }, 'Los!'))
     : h('section', { class: 'card card--next' },
         h('div', { class: 'card__label' }, bossBeaten ? 'Diese Welt leuchtet wieder!' : 'Hier warst du schon'),
         h('div', { class: 'card__title' }, 'Hol dir noch mehr Sterne.'),
         h('a', { class: 'btn', href: `#/karte/${next.world.id}` }, 'Zur nächsten Mission'));
+
+  // --- the collection of constellations ------------------------------------------------------------
+  const collection = h('section', { class: 'sammlung' },
+    h('div', { class: 'card__label' }, 'Deine Sternbilder'),
+    h('div', { class: 'sammlung__row' }, WORLDS.map((w) => {
+      const figure = STERNBILDER[w.landschaft];
+      const station = w.missions.find((x) => x.spiel === 'sterne');
+      const found = figure && station && starsOf(state, station.id) > 0;
+      return h('div', { class: `sammlung__item${found ? ' sammlung__item--da' : ''}` },
+        h('div', { class: 'sammlung__bild', html: found ? figureSvg(figure) : '?' }),
+        h('small', null, found ? figure.name : 'noch versteckt'));
+    })));
 
   root.append(
     h('main', { class: 'map', style: `--world:${world.farbe}` },
@@ -107,6 +121,7 @@ export function mapScreen(root, ctx, worldId) {
             ? 'Übe genau die Tasten, die dir noch schwerfallen.'
             : 'Schaffe deine erste Mission, dann öffnet der Trainingsplatz.'),
           h('a', { class: `btn${anyDone ? '' : ' btn--off'}`, href: anyDone ? '#/mission/training' : null }, 'Üben'))),
+      collection,
     ),
   );
 }

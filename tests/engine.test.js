@@ -2,10 +2,11 @@ import { test, assert, equal } from './harness.js';
 import { WORLDS, allMissions, knownKeys, focusKeys, HELP } from '../src/content/de/curriculum.js';
 import { keyInfo, howTo, hintFor, HOME_KEYS } from '../src/content/de/layout.js';
 import { WORDS, NOUNS, SENTENCES } from '../src/content/de/words.js';
+import { STERNBILDER, lineCount } from '../src/content/de/sternbilder.js';
 import { generate, canType, wrap, seeded } from '../src/engine/generator.js';
 import { Session, starsFor } from '../src/engine/session.js';
 import {
-  FLIGHT, Flight, TRAIL, Trail, flightChars, flightStars, planFlight, planTrail, sideOf, trailText,
+  FLIGHT, Flight, StarPath, TRAIL, Trail, flightChars, flightStars, planFlight, planStars, planTrail, sideOf, trailText,
 } from '../src/engine/flight.js';
 import {
   emptyState, load, save, isUnlocked, currentMission, recordResult, learnedKeys, weakestKeys, missionsToday,
@@ -55,8 +56,8 @@ test('Lehrplan: eindeutige Missionen, jede Welt endet mit einem Endgegner', () =
 test('Lehrplan: flache Lernkurve – nach neuen Tasten folgen drei Stationen ohne Neues', () => {
   for (const world of WORLDS) {
     const arten = world.missions.map((x) => (x.neu.length ? 'neu' : x.art === 'flug' ? 'flug' : 'üben'));
-    equal(arten, ['neu', 'üben', 'flug', 'üben', 'neu', 'üben', 'flug', 'üben', 'üben', 'üben'], world.id);
-    equal([world.missions[2].spiel, world.missions[6].spiel], ['funken', 'laternen'], world.id);
+    equal(arten, ['neu', 'üben', 'flug', 'üben', 'neu', 'üben', 'flug', 'üben', 'flug', 'üben', 'üben'], world.id);
+    equal([2, 6, 8].map((i) => world.missions[i].spiel), ['funken', 'laternen', 'sterne'], world.id);
     assert(world.landschaft, `${world.id}: keine Landschaft`);
     assert(world.missions.at(-2).probe, `${world.id}: vor dem Endgegner fehlt die Generalprobe`);
     for (const mission of world.missions) assert(mission.neu.length <= 2, `${mission.id}: zu viele neue Tasten`);
@@ -152,6 +153,7 @@ test('focusKeys: geübt wird das zuletzt gelernte Tastenpaar, vor dem Endgegner 
   equal(focus('w1m2'), ['f', 'j']);
   equal(focus('w1m7'), ['d', 'k']);
   equal(focus('w1m9'), ['f', 'j', 'd', 'k']);
+  equal(focus('w1stern'), ['f', 'j', 'd', 'k']);
   equal(focus('w1boss'), ['f', 'j', 'd', 'k']);
   equal(focus('w3m1'), ['e', 'i']);
 });
@@ -172,8 +174,8 @@ test('Funkenflug: Funken fliegen dort, wo ihre Taste liegt', () => {
 });
 
 test('Funkenflug: jeder Flug verlangt nur bekannte Zeichen und beginnt mit den neuen Tasten', () => {
-  const flights = allMissions().filter((x) => x.art === 'flug');
-  equal(flights.length, 20);
+  const flights = allMissions().filter((x) => x.spiel === 'funken');
+  equal(flights.length, 10);
   for (const mission of flights) {
     const known = knownKeys(mission.id);
     for (let seed = 1; seed <= 10; seed++) {
@@ -275,6 +277,41 @@ test('Laternenweg: Tika fliegt nur so weit, wie es hell ist, und wartet ohne Str
   equal(t.quote, 0.8);
   equal(t.keyStats, { f: { r: 2, f: 0 }, j: { r: 1, f: 1 }, ' ': { r: 1, f: 0 } });
   assert(t.tempo >= TRAIL.tempoMin && t.tempo <= TRAIL.tempoMax);
+});
+
+test('Sternbilder: jede Welt hat eine Figur mit passend vielen Linien', () => {
+  for (const world of WORLDS) {
+    const figure = STERNBILDER[world.landschaft];
+    assert(figure && figure.name, `${world.id}: kein Sternbild`);
+    assert(lineCount(figure) >= 8 && lineCount(figure) <= 13, `${figure.name}: ${lineCount(figure)} Linien`);
+    for (const [x, y] of figure.punkte) assert(x >= 0 && x <= 100 && y >= 0 && y <= 100, `${figure.name}: Punkt außerhalb`);
+    const mission = world.missions.find((x) => x.spiel === 'sterne');
+    const known = knownKeys(mission.id);
+    for (let seed = 1; seed <= 10; seed++) {
+      const words = planStars(mission, known, seeded(seed), lineCount(figure));
+      equal(words.length, lineCount(figure), mission.id);
+      for (const word of words) {
+        assert(word.length >= 1 && word.length <= 8 && !word.includes(' '), `${mission.id}: "${word}"`);
+        assert(canType(word, known), `${mission.id}: nicht tippbar: "${word}"`);
+      }
+    }
+  }
+});
+
+test('Sternbilder: jedes Zeichen verlängert die Lichtspur, die Leertaste erreicht den nächsten Stern', () => {
+  const p = new StarPath(['fj', 'd']);
+  equal([p.expected, p.anteil, p.gesamt], ['f', 0, 4]);
+  equal(p.press('x'), { type: 'falsch', expected: 'f', misses: 1 });
+  equal(p.press('y').misses, 2);
+  equal(p.press('f').type, 'strich');
+  equal(p.press('j').type, 'strich');
+  equal(p.expected, ' ');
+  equal(p.press(' '), { type: 'stern', done: false });
+  equal([p.wort, p.stelle, p.expected], [1, 0, 'd']);
+  equal(p.press('d'), { type: 'stern', done: true }, 'nach dem letzten Wort kommt keine Leertaste mehr');
+  equal(p.press('d').type, 'leer');
+  equal([p.fehler, p.quote, p.fortschritt], [1, 0.8, 1]);
+  equal(p.keyStats, { f: { r: 0, f: 1 }, j: { r: 1, f: 0 }, ' ': { r: 1, f: 0 }, d: { r: 1, f: 0 } });
 });
 
 // --- session ------------------------------------------------------------------------------------

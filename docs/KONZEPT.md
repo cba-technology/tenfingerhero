@@ -10,7 +10,7 @@ auf einer deutschen Tastatur (QWERTZ) lernen – verpackt in eine Abenteuergesch
 | **Kleine Schritte, viel Wiederholung** | Höchstens zwei neue Tasten auf einmal. Danach folgen drei Stationen ohne Neues, bevor das nächste Tastenpaar kommt. |
 | **Genauigkeit vor Tempo** | Sterne gibt es nur für richtiges Tippen. Das Tempo wird angezeigt, aber nie bewertet. Es gibt keinen Zeitdruck. |
 | **Kurz und regelmäßig** | Eine Mission dauert 2–4 Minuten. Tagesziel sind 3 Missionen (10–15 Minuten), nach 6 Missionen rät das Spiel zur Pause. |
-| **Abwechslung** | In jeder Etappe gibt es eine *Zwischenwelt* – Funkenflug oder Laternenweg –, in der dieselben Tasten ganz anders geübt werden. Jede Welt hat dafür ihre eigene Landschaft. |
+| **Abwechslung** | Jede Welt hat drei *Zwischenwelten* – Funkenflug, Laternenweg und Sternbild –, in denen dieselben Tasten ganz anders geübt werden, und dafür ihre eigene Landschaft. |
 | **Hilfe wird abgebaut** | Die Bildschirmtastatur verschwindet in vier Stufen (siehe Abschnitt 5). |
 | **Fehler sind erlaubt** | Bei einem Fehler geht es erst weiter, wenn die richtige Taste gefunden ist. Tika zeigt sie, bevor Frust entsteht. Kein Game Over. |
 | **Kindgerechte Sprache** | Kurze Sätze, direkte Anrede, keine Fachwörter. Gegner werden nicht besiegt, sondern von einem Zauber befreit. |
@@ -74,7 +74,7 @@ bittet das Kind um Hilfe – denn nur zehn Helden können Tastonien retten: sein
 
 ## 4. Der Lernweg
 
-Zehn Welten mit je zehn Stationen. Jede Welt bringt zwei Etappen mit je einem Tastenpaar und
+Zehn Welten mit je elf Stationen. Jede Welt bringt zwei Etappen mit je einem Tastenpaar und
 läuft immer gleich ab – das Kind weiß nach der ersten Welt, was kommt:
 
 | Station | Was passiert | Bildschirmtastatur |
@@ -84,8 +84,9 @@ läuft immer gleich ab – das Kind weiß nach der ersten Welt, was kommt:
 | 3 **Zwischenwelt** | dieselben Tasten im Flug: Funkenflug (Etappe 1), Laternenweg (Etappe 2) | Landkarte, ab Welt 4 Nebel (allererster Flug: Leuchtspur) |
 | 4 **Festigen** | noch einmal, jetzt ohne Beschriftung | Nebel, ab Welt 5 Tarnkappe |
 | 5–8 | dasselbe für das zweite Tastenpaar | |
-| 9 **Generalprobe** | alles Neue der Welt | Tarnkappe (Welt 1: Nebel) |
-| 10 **Zwischengegner** | Wirrling befreien | Nebel, ab Welt 4 Tarnkappe |
+| 9 **Sternbild** | Zwischenwelt: alles Neue der Welt, Wort für Wort | Landkarte, ab Welt 4 Nebel |
+| 10 **Generalprobe** | alles Neue der Welt | Tarnkappe (Welt 1: Nebel) |
+| 11 **Zwischengegner** | Wirrling befreien | Nebel, ab Welt 4 Tarnkappe |
 
 | Welt | Etappe 1 | Etappe 2 | Zwischengegner |
 |---|---|---|---|
@@ -100,8 +101,8 @@ läuft immer gleich ab – das Kind weiß nach der ersten Welt, was kommt:
 | 9 Die Riesenberge | Großbuchstaben der linken Hand | Großbuchstaben der rechten Hand, erste Sätze | Brummbart |
 | 10 Schloss Wirrwarr | Y und Bindestrich | ? und ! | Graf Wirrwarr |
 
-Das sind 100 Stationen. Mit drei Stationen am Tag an vier bis fünf Tagen pro Woche dauert der
-Weg sieben bis neun Wochen; eine Welt füllt etwas weniger als eine Woche.
+Das sind 110 Stationen, davon 30 Zwischenwelten. Mit drei Stationen am Tag an vier bis fünf
+Tagen pro Woche dauert der Weg siebeneinhalb bis neun Wochen; eine Welt füllt knapp eine Woche.
 
 Die Reihenfolge der Tasten folgt der Häufigkeit der Buchstaben im Deutschen, damit früh echte
 Wörter möglich sind.
@@ -116,9 +117,10 @@ Fehlerquote. So bleibt das Spiel auch nach der letzten Welt nützlich.
 
 ### Die Zwischenwelten
 
-Tika fliegt durch eine räumlich gezeichnete Nachtlandschaft. Es gibt zwei Zwischenwelten, die sich
-ergänzen: Der Funkenflug übt einzelne Tasten im Rhythmus, der Laternenweg ganze Wörter ohne jede
-Zeitvorgabe.
+Es gibt drei Zwischenwelten, die sich ergänzen: Der Funkenflug übt einzelne Tasten im Rhythmus,
+der Laternenweg Wörter im eigenen Tempo, das Sternbild ist die ruhigste und belohnt mit einem
+Bild zum Sammeln. Bei den ersten beiden fliegt Tika durch eine räumlich gezeichnete
+Nachtlandschaft.
 
 **Zehn Landschaften.** Jede Welt hat ihre eigene Kulisse: ein Steg über das Meer mit Leuchttürmen
 (Leuchtturm-Bucht), ein Dorf zwischen grünen Hügeln (Grundreihen-Tal), Leuchtblumen und
@@ -154,6 +156,19 @@ und das Schloss am Horizont (Schloss Wirrwarr).
   weitergleiten. Ihr Flugtempo passt sich dem Kind an – belohnt wird gleichmäßiges Tippen, nicht
   schnelles.
 - **Sterne** gibt es für Laternen, die beim ersten Versuch angehen; mindestens einer ist sicher.
+
+**Sternbild** (nach beiden Etappen). Am Himmel stehen einzelne Sterne:
+
+- **Verbinden mit Wörtern.** Tika fliegt von Stern zu Stern und zieht eine Lichtspur. Jede Linie
+  ist ein Wort: Mit jedem getippten Zeichen wächst die Spur, die Leertaste bringt Tika zum
+  nächsten Stern.
+- **Alles aus der Welt.** Geübt werden alle vier neuen Tasten der Welt zusammen.
+- **Ein Bild zum Raten.** Erst nach und nach wird sichtbar, was entsteht: in jeder Welt eine
+  andere Figur, vom Leuchtturm bis zum Schloss.
+- **Sammlung.** Fertige Sternbilder erscheinen auf der Karte unter „Deine Sternbilder“ – ein Ziel
+  über viele Wochen.
+- **Keine Uhr.** Nichts bewegt sich von allein. Sterne gibt es für sauberes Tippen, mindestens
+  einer ist sicher.
 
 ## 5. Wann wird die Tastatur verdeckt?
 
@@ -197,7 +212,7 @@ die Finger vor jedem Start in der Grundstellung.
 - **Sterne:** 1 Stern ab 85 %, 2 ab 92 %, 3 ab 97 % richtig getippter Stellen. Jede Stelle zählt
   höchstens einmal als Fehler. Ein Stern schaltet die nächste Mission frei.
 - **Zwischenwelten:** immer mindestens 1 Stern, 2 ab 80 %, 3 ab 92 % – gezählt werden gefangene
-  Funken beziehungsweise Laternen, die ohne Fehlversuch angehen.
+  Funken, Laternen ohne Fehlversuch und beim Sternbild richtig getippte Stellen.
 - **Zwischengegner:** Jedes Wort nimmt dem Wirrling Zauberkraft, ein fehlerfreies Wort doppelt
   („Volltreffer“). Etwa die Hälfte der Wörter muss fehlerfrei sein. Wer sauber tippt, ist früher
   fertig; wer zu viele Fehler macht, dem „entwischt“ der Wirrling – ohne Strafe, einfach nochmal.
@@ -218,9 +233,9 @@ die Finger vor jedem Start in der Grundstellung.
 ## 8. Ideen für später
 
 - Offline-Nutzung als installierbare Web-App (PWA)
-- Weitere Zwischenwelten: *Sternbilder* (Sterne mit Buchstaben der Reihe nach verbinden, bis
-  ein Bild am Himmel entsteht) und *Flügelschlag* (ein bekanntes Wort im vorgegebenen Rhythmus
-  tippen – Trab, Galopp, Walzer)
+- Weitere Zwischenwelt *Flügelschlag*: ein bekanntes Wort im vorgegebenen Rhythmus tippen
+  (Trab, Galopp, Walzer)
+- Freies Spielen: jede Zwischenwelt jederzeit mit den schwächsten Tasten starten
 - Zahlenreihe als Bonuswelt
 - Urkunde zum Ausdrucken nach dem Finale
 - Mehrere Profile auf einem Gerät (Geschwister, Klassenzimmer), Export/Import des Spielstands

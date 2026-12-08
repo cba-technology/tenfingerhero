@@ -7,6 +7,7 @@ import { showDialog, cast, personalize } from '../dialog.js';
 import { sfx } from '../sound.js';
 import { gatePanel, keyboardCheck, onward, resultPanel, worstKey } from '../panels.js';
 import { flightScreen } from './flight.js';
+import { starScreen } from './stars.js';
 import { FINALE, HELP, allMissions, findMission, knownKeys, nextMission } from '../../content/de/curriculum.js';
 import { hintFor, howTo } from '../../content/de/layout.js';
 import { generate } from '../../engine/generator.js';
@@ -43,7 +44,8 @@ export function missionScreen(root, ctx, id) {
     ctx.go('#/karte');
     return undefined;
   }
-  if (mission.art === 'flug') return flightScreen(root, ctx, mission);
+  // The in-between worlds have their own screens.
+  if (mission.art === 'flug') return (mission.spiel === 'sterne' ? starScreen : flightScreen)(root, ctx, mission);
 
   const world = mission.world;
   const known = training ? mission.known : knownKeys(mission.id);

@@ -1,11 +1,13 @@
 // The learning path: ten worlds. Every world brings two small steps ("Etappen"), each with the
-// same calm rhythm, and ends with a rehearsal and a boss:
+// same calm rhythm, and ends with a constellation, a rehearsal and a boss:
 //
 //   1  Kennenlernen   two new keys, Tika lights the way            art 'tasten'
 //   2  Üben           the new keys together with the old ones      art 'silben' | 'woerter' | 'saetze'
 //   3  Zwischenwelt   first pair: Funkenflug (catch sparks in flight),     art 'flug'
-//                     second pair: Laternenweg (light up a dark path)      spiel 'funken' | 'laternen'
+//                     second pair: Laternenweg (light up a dark path)      spiel 'funken' | 'laternen' | 'sterne'
 //   4  Festigen       once more, now without labels on the keys
+//
+// After both steps: Sternbild (third in-between world: connect the stars, all keys of the world).
 //
 // So every pair of new keys is followed by three stations without anything new – the pacing of
 // proven school courses, see docs/KONZEPT.md.
@@ -35,6 +37,7 @@ const m = (id, titel, art, hilfe, text, neu = []) => ({ id, titel, art, hilfe, t
 const neu = (id, titel, text, keys) => m(id, titel, 'tasten', 1, text, keys);
 const flug = (id, titel, hilfe, text) => ({ ...m(id, titel, 'flug', hilfe, text), spiel: 'funken' });
 const weg = (id, titel, hilfe, text) => ({ ...m(id, titel, 'flug', hilfe, text), spiel: 'laternen' });
+const sterne = (id, titel, hilfe, text) => ({ ...m(id, titel, 'flug', hilfe, text), spiel: 'sterne' });
 const probe = (id, titel, art, hilfe, text) => ({ ...m(id, titel, art, hilfe, text), probe: true });
 const boss = (id, titel, art, hilfe, text) => ({ ...m(id, titel, art, hilfe, text), boss: true });
 
@@ -61,6 +64,14 @@ export const LANTERN_INTRO = [
   T('Auf jeder Laterne steht ein Buchstabe. Tippe ihn, dann geht die Laterne an und der Weg wird hell. Unten siehst du, was gerade dran ist.'),
   T('Ich fliege nur so weit, wie es hell ist. Du musst dich nicht beeilen – im Dunkeln warte ich einfach auf dich.'),
   T('Tippst du schön gleichmäßig, gleiten wir ohne anzuhalten. Das fühlt sich an wie Schweben!'),
+];
+
+/** Shown once, before the first constellation. */
+export const STAR_INTRO = [
+  T('Schau mal nach oben! Der Sturm hat sogar die Sternbilder durcheinandergewirbelt.'),
+  T('Ich fliege von Stern zu Stern und ziehe eine Lichtspur. Mit jedem Buchstaben, den du tippst, wird sie länger.'),
+  T('Nach jedem Wort kommt die Leertaste. Dann bin ich beim nächsten Stern angekommen.'),
+  T('Hier läuft nichts weg – lass dir Zeit. Am Ende siehst du, welches Bild am Himmel versteckt war!'),
 ];
 
 export const FINALE = [
@@ -105,6 +116,7 @@ export const WORLDS = [
       m('w1m6', 'Vier Freunde', 'silben', 2, 'F, J, D und K spielen zusammen. Lass dir Zeit – richtig ist wichtiger als schnell.'),
       weg('w1m7', 'Laternenweg am Hafen', 2, 'Der Steg ist dunkel! Tippe den Buchstaben auf der nächsten Laterne, dann geht sie an. Lass dir Zeit – ich warte auf dich.'),
       m('w1m8', 'Vier im Nebel', 'silben', 3, 'Wieder Nebel. Deine vier Finger wissen schon, wo sie wohnen.'),
+      sterne('w1stern', 'Sternbild über der Bucht', 2, 'Verbinde die Sterne! Mit jedem Buchstaben wächst meine Lichtspur. Was wird das wohl für ein Bild?'),
       probe('w1m9', 'Die Generalprobe', 'silben', 3, 'Noch eine ruhige Runde, dann wartet Fussel.'),
       boss('w1boss', 'Fussel, der Staub-Wirrling', 'woerter', 3, 'Gruppen ohne Fehler sind Volltreffer und wirken doppelt!'),
     ],
@@ -141,6 +153,7 @@ export const WORLDS = [
       m('w2m6', 'Erste Wörter', 'woerter', 2, 'Aus Buchstaben werden Wörter! Lass dir Zeit – richtig ist wichtiger als schnell.'),
       weg('w2m7', 'Laternenweg durchs Tal', 2, 'Auf den Laternen stehen jetzt Wörter. Die Laterne mit ␣ in der Mitte ist die Leertaste.'),
       m('w2m8', 'Wörter im Nebel', 'woerter', 3, 'Die ganze Grundreihe im Nebel. Nach jedem Wort ruhen die Finger wieder zu Hause.'),
+      sterne('w2stern', 'Sternbild über dem Tal', 2, 'Alle acht Finger der Grundreihe malen mit. Erkennst du schon, was es wird?'),
       probe('w2m9', 'Die Tarnkappe', 'woerter', 4, 'Jetzt wird es spannend: Die Tastatur ist ganz weg! Wenn du nicht weiterweißt, zeige ich sie dir kurz.'),
       boss('w2boss', 'Knoti, der Knoten-Wirrling', 'woerter', 3, 'Finger für Finger – Volltreffer lösen die Knoten!'),
     ],
@@ -176,6 +189,7 @@ export const WORLDS = [
       m('w3m6', 'Noch mehr Wörter', 'woerter', 2, 'Schau auf die Wörter, nicht auf deine Hände!'),
       weg('w3m7', 'Laternenweg im Abendrot', 2, 'Tippe schön gleichmäßig – dann gleite ich, ohne anzuhalten.'),
       m('w3m8', 'Wiesennebel', 'woerter', 3, 'Nach jedem Sprung kehren die Finger nach Hause zurück.'),
+      sterne('w3stern', 'Sternbild über den Wiesen', 2, 'Ein neues Bild am Himmel! Tippe ganz in Ruhe, Stern für Stern.'),
       probe('w3m9', 'Unter der Tarnkappe', 'woerter', 4, 'Tarnkappe auf! Schau nur auf die Wörter. Ich helfe dir, wenn du nicht weiterweißt.'),
       boss('w3boss', 'Glibber, der Schleim-Wirrling', 'woerter', 3, 'Volltreffer lassen Glibber schrumpfen!'),
     ],
@@ -212,6 +226,7 @@ export const WORLDS = [
       m('w4m6', 'Wortwirbel', 'woerter', 2, 'Denk daran: Nach jedem Sprung kehren die Finger nach Hause zurück.'),
       weg('w4m7', 'Laternenweg im Sturm', 3, 'Der Wind hat alle Laternen ausgepustet. Zünde sie in Ruhe wieder an!'),
       m('w4m8', 'Unsichtbare Wege', 'woerter', 3, 'Noch einmal im Nebel. Deine Zeigefinger kennen jetzt sechs Tasten!'),
+      sterne('w4stern', 'Sternbild im Wind', 3, 'Der Wind hat die Sterne verweht. Verbinde sie wieder – die Tasten sind im Nebel.'),
       probe('w4m9', 'Sturmtraining', 'woerter', 4, 'Tarnkappe auf! Gleich bist du bereit für Pustefix.'),
       boss('w4boss', 'Pustefix, der Wind-Wirrling', 'woerter', 4, 'Bleib ruhig – Volltreffer zählen doppelt!'),
     ],
@@ -247,6 +262,7 @@ export const WORLDS = [
       m('w5m6', 'Echo in der Höhle', 'woerter', 2, 'Mit C gibt es endlich Wörter wie „ich“ und „auch“.'),
       weg('w5m7', 'Laternenweg zum Höhlensee', 3, 'Auch das Komma hat eine Laterne. Der rechte Mittelfinger zündet sie an!'),
       m('w5m8', 'Murmelwörter', 'woerter', 4, 'Schön gleichmäßig tippen – wie rollende Murmeln.'),
+      sterne('w5stern', 'Sternbild in der Höhlendecke', 3, 'Sogar in der Höhle funkelt ein Bild. Tippe die Wörter, dann leuchtet es auf!'),
       probe('w5m9', 'Vor Grummels Tür', 'woerter', 4, 'Letzte Übung, bevor Grummel aufwacht.'),
       boss('w5boss', 'Grummel, der Höhlen-Wirrling', 'woerter', 4, 'Volltreffer bringen Licht in die Höhle!'),
     ],
@@ -282,6 +298,7 @@ export const WORLDS = [
       m('w6m6', 'Waldwörter', 'woerter', 2, 'So, wo, wie, was – mit W und O geht richtig viel.'),
       weg('w6m7', 'Laternenweg über die Wipfel', 3, 'Unten steht das ganze Wort. Lies es erst in Ruhe, dann tippe los.'),
       m('w6m8', 'Wipfelwörter', 'woerter', 4, 'Tarnkappe auf und los!'),
+      sterne('w6stern', 'Sternbild über dem Wald', 3, 'Zwischen den Wipfeln blinken Sterne. Was versteckt sich dort?'),
       probe('w6m9', 'Über den Wolken', 'woerter', 4, 'Noch eine Runde, dann wartet Flatterich.'),
       boss('w6boss', 'Flatterich, der Wirbel-Wirrling', 'woerter', 4, 'Ruhig bleiben und sauber tippen!'),
     ],
@@ -318,6 +335,7 @@ export const WORLDS = [
       m('w7m6', 'Punktlandung', 'woerter', 2, 'Am Ende steht jetzt ein Punkt. Punktlandung!'),
       weg('w7m7', 'Laternenweg von Insel zu Insel', 3, 'Auch der Punkt hat eine Laterne. Der rechte Ringfinger zündet sie an!'),
       m('w7m8', 'Strandwörter', 'woerter', 4, 'Tarnkappe auf! Jetzt kennst du fast alle kleinen Buchstaben.'),
+      sterne('w7stern', 'Sternbild über dem Meer', 3, 'Seefahrer finden mit den Sternen ihren Weg. Welches Bild zeigt ihn heute?'),
       probe('w7m9', 'Die Flaschenpost', 'woerter', 4, 'Noch eine Runde, dann taucht Kringel auf.'),
       boss('w7boss', 'Kringel, der Kraken-Wirrling', 'woerter', 4, 'Zehn Finger gegen acht Arme!'),
     ],
@@ -353,6 +371,7 @@ export const WORLDS = [
       m('w8m6', 'Große Sprünge', 'woerter', 2, 'Groß, heiß, süß – der weite Sprung zum ß braucht etwas Übung.'),
       weg('w8m7', 'Laternenweg zum Gipfel', 3, 'Das ß liegt weit oben rechts. Strecken, anzünden und gleich wieder nach Hause!'),
       m('w8m8', 'Gipfelwörter', 'woerter', 4, 'Tarnkappe auf! Nur ein einziger kleiner Buchstabe fehlt dir jetzt noch.'),
+      sterne('w8stern', 'Sternbild über den Klippen', 3, 'Achte auf die Pünktchen bei ä, ö und ü – dann stimmt jede Linie.'),
       probe('w8m9', 'Am Abgrund', 'woerter', 4, 'Noch eine Runde, dann kommt Kleckser.'),
       boss('w8boss', 'Kleckser, der Tinten-Wirrling', 'woerter', 4, 'Jedes saubere Wort wischt einen Klecks weg!'),
     ],
@@ -389,6 +408,7 @@ export const WORLDS = [
       m('w9m6', 'Namenwörter', 'woerter', 2, 'Namenwörter schreibt man groß: Haus, Hund, Sonne.'),
       weg('w9m7', 'Laternenweg der Riesen', 3, 'Riesenlaternen! Bei einem großen Buchstaben hält die andere Hand ⇧.'),
       m('w9m8', 'Erste Sätze', 'saetze', 3, 'Jetzt kannst du ganze Sätze schreiben! Am Anfang groß, am Ende ein Punkt.'),
+      sterne('w9stern', 'Sternbild der Riesen', 3, 'Ein riesiges Bild! Denk an die Umschalttaste bei den großen Buchstaben.'),
       probe('w9m9', 'Sätze im Dunkeln', 'saetze', 4, 'Tarnkappe auf! Satz für Satz.'),
       boss('w9boss', 'Brummbart, der Riese', 'saetze', 4, 'Achte auf Groß und Klein!'),
     ],
@@ -421,6 +441,7 @@ export const WORLDS = [
       m('w10m6', 'Wer da?', 'saetze', 2, 'Jetzt kommen Fragen und Ausrufe dazu.'),
       weg('w10m7', 'Der letzte Laternenweg', 3, 'Ein letztes Mal Licht ins Dunkel bringen – mit Fragezeichen und Ausrufezeichen!'),
       m('w10m8', 'Der Thronsaal', 'saetze', 4, 'Sätze mit allen Zeichen. Du kannst das!'),
+      sterne('w10stern', 'Das letzte Sternbild', 3, 'Ein letztes Bild fehlt noch am Himmel. Du kennst jetzt jede Taste!'),
       probe('w10m9', 'Die letzte Probe', 'saetze', 4, 'Hinter dieser Tür wartet Graf Wirrwarr. Bist du bereit?'),
       boss('w10boss', 'Graf Wirrwarr', 'saetze', 4, 'Zeig ihm, was deine zehn Finger können!'),
     ],
@@ -464,12 +485,12 @@ export function knownKeys(id) {
 
 /**
  * Keys this mission should lean on: its own new keys, else the pair learned last in its world.
- * The rehearsal and the boss lean on everything new in the world.
+ * The constellation, the rehearsal and the boss lean on everything new in the world.
  */
 export function focusKeys(mission) {
   if (mission.neu.length) return mission.neu;
   const missions = mission.world.missions;
   const sofar = missions.slice(0, missions.indexOf(mission) + 1).filter((x) => x.neu.length);
-  if (mission.boss || mission.probe) return sofar.flatMap((x) => x.neu);
+  if (mission.boss || mission.probe || mission.spiel === 'sterne') return sofar.flatMap((x) => x.neu);
   return sofar.at(-1)?.neu ?? [];
 }

@@ -213,6 +213,15 @@ kbd {
 .lamps i { width: 26px; height: 26px; border-radius: 50%; background: #ffffff1f; border: 2px solid #ffffff33; }
 .lamps i.on { background: var(--glow); border-color: #fff8; box-shadow: 0 0 14px #ffd95ab3; }
 
+.sammlung { margin-top: 18px; padding: 16px 20px; border-radius: 22px; background: var(--panel-soft); border: 1.5px solid var(--edge); }
+.sammlung__row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 10px; margin-top: 10px; }
+.sammlung__item { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; font-size: .72rem; line-height: 1.2; color: var(--muted); }
+.sammlung__bild { width: min(100%, 68px); aspect-ratio: 1; display: grid; place-items: center; padding: 6px; border-radius: 14px; border: 1.5px dashed var(--edge); font-size: 1.3rem; font-weight: 800; color: #ffffff59; }
+.sammlung__item--da { color: var(--text); }
+.sammlung__item--da .sammlung__bild { border-style: solid; background: #0f0b2e; }
+.sternbild { display: block; width: 100%; height: auto; fill: none; stroke: var(--glow); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4px #ffd95a99); }
+.sternbild circle { fill: #fff6c2; stroke: none; }
+
 /* --- mission ------------------------------------------------------------------------------------ */
 
 .stage { display: grid; gap: 10px; }
@@ -269,6 +278,9 @@ kbd {
   border-radius: 22px; border: 2px solid var(--edge);
   background: #0f0b2e; overflow: hidden;
 }
+.sky--stars { height: clamp(250px, 45vh, 480px); }
+.sky--stars .sky__say { max-width: min(40%, 440px); }
+.sky--stars .sky__word { left: 22%; bottom: auto; top: 56%; padding: 6px 18px; font-size: clamp(24px, 3.4vw, 44px); }
 .sky--result { height: clamp(400px, 66vh, 560px); }
 .sky__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sky__tika { --light: 0; position: absolute; left: 0; top: 0; width: 80px; pointer-events: none; will-change: transform; }
@@ -396,4 +408,5 @@ kbd {
   .meter { display: none; }
   .node { width: 44px; height: 44px; font-size: 1.05rem; }
   .node--boss { width: 64px; height: 64px; }
+  .sammlung__row { grid-template-columns: repeat(5, 1fr); }
 }
