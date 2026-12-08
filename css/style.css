@@ -134,7 +134,7 @@ kbd {
 
 /* --- title -------------------------------------------------------------------------------------- */
 
-.title { min-height: calc(100vh - 60px); display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; }
+.title { min-height: calc(100vh - 110px); display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; }
 .title__tika { width: clamp(110px, 20vh, 170px); }
 .title__name { font-size: clamp(2.2rem, 6.5vw, 4.2rem); line-height: 1.05; letter-spacing: -.01em; color: var(--glow); text-shadow: 0 0 34px #ffd95a66; }
 .title__sub { font-size: clamp(1.1rem, 2.4vw, 1.5rem); color: var(--muted); margin-bottom: 18px; }
@@ -142,6 +142,12 @@ kbd {
 .title__label { font-size: 1.2rem; font-weight: 700; }
 .title__hello { font-size: 1.15rem; }
 .title__note { color: var(--muted); font-size: .9rem; }
+
+/* information text below the title screen (index.html) */
+.about { margin: 0 auto 30px; padding: 6px 26px 18px; border-radius: 22px; background: var(--panel-soft); border: 1.5px solid var(--edge); font-size: 1rem; }
+.about ul { margin: 0 0 .8em; padding-left: 1.3em; }
+.about li { margin-bottom: .25em; }
+body[data-screen]:not([data-screen="start"]) .about { display: none; }
 
 /* --- story dialog ---------------------------------------------------------------------------- */
 

@@ -1,5 +1,8 @@
 # Zehn-Finger-Helden
 
+*A free, open-source touch-typing adventure for children aged 8 and up (German, QWERTZ keyboard).
+Runs in the browser, no account, no build step.*
+
 **Das Abenteuer in Tastonien** – ein freies Lernspiel, mit dem Kinder ab 8 Jahren das
 Zehn-Finger-Schreiben lernen.
 
@@ -38,7 +41,9 @@ Gebraucht werden ein aktueller Browser (Chrome, Edge, Firefox, Safari) und eine 
 ## Aufbau
 
 ```
-index.html             Startseite
+index.html             Startseite, mit Beschreibungstext für Suchmaschinen
+vorschau.png           Vorschaubild für geteilte Links
+sitemap.xml            für Suchmaschinen
 css/style.css          Gestaltung
 src/content/de/        Inhalte: Tastaturlayout, Lehrplan mit Geschichte, Wortlisten
 src/engine/            Spiellogik ohne Oberfläche: Übungen erzeugen, Tippen auswerten, Funkenflug, Spielstand

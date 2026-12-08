@@ -223,7 +223,8 @@ die Finger vor jedem Start in der Grundstellung.
 
 - Reines HTML, CSS und JavaScript (ES-Module) **ohne Build-Schritt** und ohne Abhängigkeiten.
   Läuft direkt über GitHub Pages; wer mitmachen will, braucht nur einen Editor und einen Browser.
-- Figuren sind Inline-SVG, Töne entstehen über die Web Audio API – es gibt keine Mediendateien.
+- Figuren sind Inline-SVG, Töne entstehen über die Web Audio API – das Spiel selbst braucht keine
+  Mediendateien. Einzige Bilddatei ist das Vorschaubild für geteilte Links (`vorschau.png`).
 - Die Zwischenwelten sind mit einer einfachen Perspektive auf ein 2D-Canvas gezeichnet, ohne
   3D-Bibliothek. Die Landschaften bestehen aus einfachen Formen (`src/ui/scenes.js`).
 - Inhalte liegen getrennt vom Code in `src/content/de/` (Layout, Lehrplan, Wörter). Eine weitere

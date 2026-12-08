@@ -25,6 +25,8 @@ function render() {
   app.replaceChildren();
   const [route, arg] = window.location.hash.replace(/^#\/?/, '').split('/');
   const screen = routes[route] || titleScreen;
+  // The information text in index.html belongs to the title screen only.
+  document.body.dataset.screen = screen === titleScreen ? 'start' : route;
   leave = screen(app, ctx, arg) || null;
   window.scrollTo(0, 0);
 }
