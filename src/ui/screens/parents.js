@@ -1,0 +1,64 @@
+import { h } from '../dom.js';
+import { HELP } from '../../content/de/curriculum.js';
+import { reset } from '../../engine/progress.js';
+
+export function parentsScreen(root, ctx) {
+  const { state } = ctx;
+
+  const toggle = (label, key, after) => {
+    const box = h('input', { type: 'checkbox', checked: state[key] });
+    box.addEventListener('change', () => {
+      state[key] = box.checked;
+      ctx.save();
+      after?.();
+    });
+    return h('label', { class: 'check' }, box, label);
+  };
+
+  const resetButton = h('button', {
+    class: 'btn btn--danger', type: 'button',
+    onclick: () => {
+      if (!window.confirm('Wirklich den ganzen Spielstand löschen? Alle Sterne gehen verloren.')) return;
+      reset();
+      window.location.hash = '#/';
+      window.location.reload();
+    },
+  }, 'Spielstand löschen');
+
+  root.append(
+    h('main', { class: 'parents' },
+      h('header', { class: 'bar' },
+        h('a', { class: 'btn btn--ghost', href: '#/karte' }, '← Zurück'),
+        h('div', { class: 'bar__title' }, h('small', null, 'Zehn-Finger-Helden'), h('strong', null, 'Für Eltern und Lehrkräfte'))),
+
+      h('section', { class: 'prose' },
+        h('h2', null, 'Worum geht es?'),
+        h('p', null, 'Ihr Kind lernt das Zehn-Finger-Schreiben auf einer deutschen Tastatur (QWERTZ). In acht Welten kommen Schritt für Schritt neue Tasten dazu – von der Grundreihe bis zu Großbuchstaben und Satzzeichen. Am Ende jeder Welt wartet ein Zwischengegner.'),
+
+        h('h2', null, 'Wie oft und wie lange?'),
+        h('p', null, 'Am besten 10 bis 15 Minuten am Tag, an vier bis fünf Tagen pro Woche. Kurze, regelmäßige Einheiten wirken deutlich besser als eine lange. Das Spiel schlägt deshalb ein Tagesziel von drei Missionen vor und rät nach sechs Missionen zu einer Pause. Eine Welt entspricht ungefähr einer Woche.'),
+
+        h('h2', null, 'Genauigkeit vor Tempo'),
+        h('p', null, 'Sterne gibt es nur für richtiges Tippen, nie für Geschwindigkeit. Das Tempo wird angezeigt, aber nicht bewertet – es kommt mit der Zeit von allein. Loben Sie sauberes, ruhiges Tippen.'),
+
+        h('h2', null, 'Wann verschwindet die Tastatur?'),
+        h('p', null, 'Die Bildschirmtastatur ist am Anfang ausdrücklich erwünscht: Sie hält den Blick auf dem Bildschirm statt auf den Händen. Sie wird in vier Stufen abgebaut, damit Ihr Kind nicht von ihr abhängig wird:'),
+        h('ol', null, Object.values(HELP).map((x) => h('li', null, h('strong', null, x.name), ' – ', x.text))),
+        h('p', null, 'Neue Tasten beginnen immer mit der Leuchtspur. Schon am Ende der ersten Woche verschwinden die Beschriftungen (Nebel), am Ende der zweiten Woche zum ersten Mal die ganze Tastatur (Tarnkappe). Ab der dritten Welt werden bekannte Tasten nur noch im Nebel oder unter der Tarnkappe geübt. Verhaspelt sich Ihr Kind, zeigt Tika die richtige Taste kurz an – niemand bleibt stecken.'),
+
+        h('h2', null, 'Der Tarnumhang: nicht auf die Hände schauen'),
+        h('p', null, 'Die echte Tastatur kann das Spiel nicht verdecken. Nach dem ersten Zwischengegner bekommt Ihr Kind deshalb den „Tarnumhang“ geschenkt: ein leichtes Geschirrtuch, das über beide Hände gelegt wird. Die Zeigefinger finden F und J über die kleinen fühlbaren Markierungen. Bitte helfen Sie beim ersten Mal und machen Sie keinen Zwang daraus – das Tuch darf anfangs auch wieder weg.'),
+
+        h('h2', null, 'Sitzhaltung'),
+        h('p', null, 'Aufrecht sitzen, Füße auf dem Boden, Unterarme locker auf dem Tisch, Handgelenke gerade. Der Bildschirm steht etwa eine Armlänge entfernt.'),
+
+        h('h2', null, 'Datenschutz'),
+        h('p', null, 'Das Spiel braucht kein Konto und überträgt keine Daten. Name und Spielstand werden ausschließlich in diesem Browser auf diesem Gerät gespeichert.'),
+
+        h('h2', null, 'Einstellungen'),
+        toggle('Töne abspielen', 'sound', ctx.applySound),
+        toggle('Alle Missionen freischalten (zum Ausprobieren oder für den Unterricht)', 'allOpen'),
+        h('p', null, resetButton)),
+    ),
+  );
+}

@@ -1,0 +1,221 @@
+import { test, assert, equal } from './harness.js';
+import { WORLDS, allMissions, knownKeys, focusKeys, HELP } from '../src/content/de/curriculum.js';
+import { keyInfo, howTo, hintFor, HOME_KEYS } from '../src/content/de/layout.js';
+import { WORDS, NOUNS, SENTENCES } from '../src/content/de/words.js';
+import { generate, canType, wrap, seeded } from '../src/engine/generator.js';
+import { Session, starsFor } from '../src/engine/session.js';
+import {
+  emptyState, load, save, isUnlocked, currentMission, recordResult, learnedKeys, weakestKeys, missionsToday,
+} from '../src/engine/progress.js';
+
+const typeAll = (session, text, t0 = 0) => [...text].map((ch, i) => session.type(ch, t0 + i * 100));
+
+// --- layout -------------------------------------------------------------------------------------
+
+test('Jede Grundstellungs-Taste gehört dem richtigen Finger', () => {
+  for (const [finger, ch] of Object.entries(HOME_KEYS)) equal(keyInfo(ch).finger, finger, ch);
+});
+
+test('Z und Y liegen wie auf einer deutschen Tastatur', () => {
+  equal(keyInfo('z').key.code, 'KeyY');
+  equal(keyInfo('y').key.code, 'KeyZ');
+});
+
+test('Großbuchstaben brauchen die Umschalttaste der anderen Hand', () => {
+  equal(howTo('A'), { codes: ['KeyA', 'ShiftRight'], fingers: ['L5', 'R5'] });
+  equal(howTo('K'), { codes: ['KeyK', 'ShiftLeft'], fingers: ['R3', 'L5'] });
+  equal(howTo('?'), { codes: ['Minus', 'ShiftLeft'], fingers: ['R5', 'L5'] });
+  equal(howTo(' ').fingers, ['L1', 'R1']);
+});
+
+test('Für jedes Zeichen im Lehrplan gibt es einen Finger-Hinweis', () => {
+  for (const mission of allMissions()) {
+    for (const key of mission.neu.filter((k) => k.length === 1)) {
+      assert(keyInfo(key), `Taste fehlt im Layout: ${key}`);
+      assert(hintFor(key).length > 10, `kein Hinweis für ${key}`);
+    }
+  }
+});
+
+// --- curriculum ---------------------------------------------------------------------------------
+
+test('Lehrplan: eindeutige Missionen, jede Welt endet mit einem Endgegner', () => {
+  const ids = allMissions().map((x) => x.id);
+  equal(new Set(ids).size, ids.length);
+  for (const world of WORLDS) {
+    assert(world.missions.at(-1).boss, `${world.id} endet nicht mit einem Endgegner`);
+    equal(world.missions.filter((x) => x.boss).length, 1);
+    for (const mission of world.missions) assert(HELP[mission.hilfe], `${mission.id}: unbekannte Hilfestufe`);
+  }
+});
+
+test('Lehrplan: am Ende sind alle Buchstaben und Satzzeichen gelernt', () => {
+  const known = knownKeys(allMissions().at(-1).id);
+  for (const ch of 'abcdefghijklmnopqrstuvwxyzäöüß,.-?!') assert(known.has(ch), `fehlt: ${ch}`);
+  assert(known.has('SHIFT_L') && known.has('SHIFT_R'));
+});
+
+test('Lehrplan: keine Taste wird zweimal eingeführt', () => {
+  const seen = new Set();
+  for (const mission of allMissions()) {
+    for (const key of mission.neu) {
+      assert(!seen.has(key), `${key} doppelt in ${mission.id}`);
+      seen.add(key);
+    }
+  }
+});
+
+test('Die Tastatur wird schrittweise ausgeblendet', () => {
+  const first = (level) => allMissions().findIndex((x) => x.hilfe === level);
+  assert(first(1) < first(2) && first(2) < first(3) && first(3) < first(4), 'Hilfestufen in falscher Reihenfolge');
+  for (const mission of allMissions()) {
+    if (mission.neu.length) equal(mission.hilfe, 1, `${mission.id}: neue Tasten brauchen die Leuchtspur`);
+  }
+  // From world 3 on, known keys are practised without labels.
+  for (const mission of allMissions()) {
+    if (mission.worldIndex >= 2 && !mission.neu.length) assert(mission.hilfe >= 3, mission.id);
+  }
+});
+
+// --- words --------------------------------------------------------------------------------------
+
+test('Wortlisten: Kleinwörter klein, Namenwörter groß, keine fremden Zeichen', () => {
+  for (const w of WORDS) assert(/^[a-zäöüß]+$/.test(w), `Kleinwort: ${w}`);
+  for (const w of NOUNS) assert(/^[A-ZÄÖÜ][a-zäöüß]+$/.test(w), `Namenwort: ${w}`);
+  const all = knownKeys(allMissions().at(-1).id);
+  for (const s of SENTENCES) assert(canType(s, all), `Satz nicht tippbar: ${s}`);
+});
+
+test('canType beachtet, welche Umschalttaste schon gelernt ist', () => {
+  const known = new Set([' ', 'a', 'k', 'SHIFT_R']);
+  assert(canType('Aa', known)); // A is typed by the left hand, Shift by the right
+  assert(!canType('Ka', known));
+  assert(!canType('ab', known));
+});
+
+// --- generator ----------------------------------------------------------------------------------
+
+test('Jede Mission liefert nur Zeichen, die das Kind schon kennt', () => {
+  for (const mission of allMissions()) {
+    const known = knownKeys(mission.id);
+    for (let seed = 1; seed <= 25; seed++) {
+      const lines = generate(mission, known, seeded(seed));
+      assert(lines.length >= 3, `${mission.id}: zu wenige Zeilen`);
+      for (const line of lines) {
+        assert(line.length > 0 && line.length <= 34, `${mission.id}: Zeilenlänge ${line.length}: "${line}"`);
+        assert(line === line.trim() && !line.includes('  '), `${mission.id}: Leerzeichen: "${line}"`);
+        assert(canType(line, known), `${mission.id}: nicht tippbar: "${line}"`);
+      }
+    }
+  }
+});
+
+test('Missionen mit neuen Tasten üben genau diese Tasten', () => {
+  for (const mission of allMissions().filter((x) => x.neu.length)) {
+    const text = generate(mission, knownKeys(mission.id), seeded(7)).join(' ');
+    for (const key of mission.neu) {
+      if (key === 'SHIFT_R' || key === 'SHIFT_L') assert(/[A-ZÄÖÜ]/.test(text), `${mission.id}: keine Großbuchstaben`);
+      else assert(text.split(key).length > 5, `${mission.id}: "${key}" kommt zu selten vor: ${text}`);
+    }
+  }
+});
+
+test('Vor den Großbuchstaben kommen keine Namenwörter vor', () => {
+  const lower = new Set(NOUNS.map((w) => w.toLowerCase()));
+  const real = new Set(WORDS);
+  for (const mission of allMissions().filter((x) => x.worldIndex < 6 && x.art === 'woerter')) {
+    const text = generate(mission, knownKeys(mission.id), seeded(3)).join(' ');
+    for (const word of text.split(/[ ,.]+/)) assert(!lower.has(word) || real.has(word), `${mission.id}: ${word}`);
+  }
+});
+
+test('focusKeys: Übungsmissionen stützen sich auf die neuen Tasten ihrer Welt', () => {
+  equal(focusKeys(allMissions().find((x) => x.id === 'w1m3')), ['f', 'j', 'd', 'k']);
+  equal(focusKeys(allMissions().find((x) => x.id === 'w2m1')), ['e', 'i']);
+});
+
+test('wrap bricht Sätze an Wortgrenzen um', () => {
+  equal(wrap('Heute regnet es, aber morgen scheint die Sonne.', 32), ['Heute regnet es, aber morgen', 'scheint die Sonne.']);
+});
+
+// --- session ------------------------------------------------------------------------------------
+
+test('Sitzung: fehlerfreier Durchlauf', () => {
+  const s = new Session(['fj jf', 'ff']);
+  const results = typeAll(s, 'fj jfff');
+  assert(results.every((r) => r.ok));
+  assert(s.done);
+  equal(s.accuracy, 1);
+  equal([s.cleanWords, s.flawedWords], [3, 0]);
+  equal(results[2].word, 'clean'); // the space ends the first word
+  equal(results[4].lineDone, true);
+});
+
+test('Sitzung: ein Fehler hält an und zählt pro Stelle nur einmal', () => {
+  const s = new Session(['fj jf']);
+  equal(s.type('x', 0).ok, false);
+  equal(s.type('y', 10).misses, 2);
+  equal(s.pos, 0);
+  typeAll(s, 'fj jf', 100);
+  equal(s.errorPositions, 1);
+  equal(s.accuracy, 0.8);
+  equal([s.cleanWords, s.flawedWords], [1, 1]);
+  equal(s.keyStats.f, { r: 1, f: 1 });
+});
+
+test('Sitzung: Tempo in Anschlägen pro Minute', () => {
+  const s = new Session(['abcdef']);
+  [...'abcdef'].forEach((ch, i) => s.type(ch, i * 1000)); // 6 characters in 5 seconds
+  equal(s.cpm, 72);
+});
+
+test('Sterne hängen nur von der Genauigkeit ab', () => {
+  equal([1, 0.97, 0.95, 0.9, 0.85, 0.84].map(starsFor), [3, 3, 2, 1, 1, 0]);
+});
+
+// --- progress -----------------------------------------------------------------------------------
+
+const fakeStorage = () => {
+  const data = new Map();
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
+};
+
+test('Spielstand: speichern und laden', () => {
+  const storage = fakeStorage();
+  const state = emptyState();
+  state.name = 'Mika';
+  recordResult(state, 'w1m1', { stars: 2, acc: 0.93, cpm: 40 }, { f: { r: 5, f: 1 } }, '2026-01-05');
+  save(state, storage);
+  equal(load(storage), state);
+  storage.setItem('tenfingerhero.v1', '{kaputt');
+  equal(load(storage), emptyState());
+});
+
+test('Spielstand: Missionen schalten sich der Reihe nach frei', () => {
+  const state = emptyState();
+  assert(isUnlocked(state, 'w1m1'));
+  assert(!isUnlocked(state, 'w1m2'));
+  equal(currentMission(state).id, 'w1m1');
+  recordResult(state, 'w1m1', { stars: 0, acc: 0.5, cpm: 10 }, {}, '2026-01-05');
+  assert(!isUnlocked(state, 'w1m2'), 'ohne Stern bleibt die nächste Mission zu');
+  recordResult(state, 'w1m1', { stars: 1, acc: 0.86, cpm: 20 }, {}, '2026-01-05');
+  assert(isUnlocked(state, 'w1m2'));
+  equal(currentMission(state).id, 'w1m2');
+});
+
+test('Spielstand: das beste Ergebnis bleibt, das Tagesziel zählt mit', () => {
+  const state = emptyState();
+  recordResult(state, 'w1m1', { stars: 3, acc: 0.98, cpm: 50 }, {}, '2026-01-05');
+  recordResult(state, 'w1m1', { stars: 1, acc: 0.86, cpm: 70 }, {}, '2026-01-05');
+  equal(state.missions.w1m1, { stars: 3, acc: 0.98, cpm: 70, plays: 2 });
+  equal(missionsToday(state, '2026-01-05'), 2);
+  equal(missionsToday(state, '2026-01-06'), 0);
+});
+
+test('Trainingsplatz: die schwächsten Tasten zuerst', () => {
+  const state = emptyState();
+  recordResult(state, 'w1m1', { stars: 1, acc: 0.9, cpm: 30 }, { f: { r: 40, f: 1 }, j: { r: 10, f: 12 } }, '2026-01-05');
+  const known = learnedKeys(state);
+  equal([...known].sort(), [' ', 'f', 'j']);
+  equal(weakestKeys(state, known, 1), ['j']);
+});

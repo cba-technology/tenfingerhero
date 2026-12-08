@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Tests laufen …</title>
+  <style>body { font: 15px/1.5 Consolas, monospace; padding: 20px; } [data-status="fail"] { color: #b00020; } [data-status="pass"] { color: #0a7a2f; }</style>
+</head>
+<body>
+  <h1>Zehn-Finger-Helden – Tests</h1>
+  <pre id="result" data-status="running">läuft …</pre>
+  <script type="module">
+    import { report, test } from './harness.js';
+    try {
+      await import('./engine.test.js');
+    } catch (error) {
+      test('Testdateien laden', () => { throw error; });
+    }
+    report();
+  </script>
+</body>
+</html>
